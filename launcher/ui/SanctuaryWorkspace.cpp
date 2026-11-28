@@ -195,6 +195,8 @@ void SanctuaryWorkspace::applyAppearance()
         #sanctuaryWorkspace QPushButton[progress="complete"] { background: @greenPanel; color: @greenText; font-weight: 600; }
         #sanctuaryWorkspace QPushButton[progress="complete"]:hover { background: @navGreenHover; }
         #sanctuaryWorkspace QPushButton[navGroup="connection"] { text-align: left; border-radius: 7px; padding: 6px 12px; }
+        #sanctuaryWorkspace QPushButton[navGroup="connection"][progress="complete"] { text-align: center; }
+        #sanctuaryWorkspace QPushButton[navGroup="connection"]::menu-indicator { image: none; width: 0px; }
         #sanctuaryWorkspace QPushButton[progress="complete"] { border-color: @navGreenBorder; }
         #sanctuaryWorkspace QPushButton[progress="start"] { border-color: @navErrorBorder; }
         #sanctuaryWorkspace QPushButton[progress="partial"] { border-color: @navPendingBorder; }
@@ -260,8 +262,6 @@ void SanctuaryWorkspace::setPages(const QList<BasePage*>& pages, bool global)
 void SanctuaryWorkspace::setConnectionButton(QPushButton* button)
 {
     button->setProperty("navGroup", "connection");
-    button->setIcon(sidebarIcon(QStringLiteral("accounts")));
-    button->setIconSize({16, 16});
     m_navLayout->insertWidget(0, button);
 }
 

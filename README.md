@@ -2,7 +2,7 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-La version **0.2.5** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
+La version **0.2.6** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
 
 [Téléchargements Sanctuary](https://sanctuary-minecraft.net/telechargements) · [Sources publiques et releases GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher)
 
@@ -33,8 +33,9 @@ Le bouton de connexion dans la barre latérale indique l’étape suivante.
 Il ouvre Discord, la connexion Microsoft, la vérification de l’accès Sanctuary
 ou l’installation du pack. Son infobulle décrit la procédure. Il est rouge
 au départ, jaune pendant la configuration et vert une fois les étapes
-obligatoires terminées. **Connecté** donne accès aux actions de compte et au
-dossier Sanctuary, qui contient aussi le code de personnage facultatif.
+obligatoires terminées. Le bouton affiche alors « tout est bon! » et
+« Vous êtes connecté ! » en alternance. Il donne accès aux actions de compte
+et au dossier Sanctuary, qui contient aussi le code de personnage facultatif.
 
 La barre latérale regroupe **Jouer**, **Actualités**, **Carte** et **Wiki**,
 puis les outils de l’instance dans un cadre séparé. Des icônes monochromes

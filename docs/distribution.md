@@ -220,3 +220,9 @@ neutre.
 Le bundle macOS désigne explicitement le fichier ICNS Sanctuary. L’export
 compare ce fichier à la source officielle et vérifie l’absence du catalogue
 d’icônes hérité de Prism.
+
+## Version 0.2.6
+
+Le bouton vert de la barre latérale alterne entre « tout est bon! » et
+« Vous êtes connecté ! » toutes les quatre secondes. Les libellés sont
+centrés et le bouton ouvre le menu des comptes.

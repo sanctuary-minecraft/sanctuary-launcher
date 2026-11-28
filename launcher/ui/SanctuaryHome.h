@@ -98,6 +98,7 @@ private:
     void buildUi();
     void refresh();
     void refreshConnectionButton(int step, bool started, bool complete);
+    QString connectionCompleteLabel() const;
     void refreshClock();
     void commitLocalChange();
     void install();

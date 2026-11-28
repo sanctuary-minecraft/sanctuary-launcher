@@ -11,6 +11,7 @@
 #include <QDateTime>
 #include <QFrame>
 #include <QGridLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QLocale>
 #include <QMenu>
@@ -24,7 +25,11 @@
 #include <QVBoxLayout>
 #include <array>
 
-static void initializeSanctuaryResources() { Q_INIT_RESOURCE(sanctuary); }
+static void initializeSanctuaryResources()
+{
+    Q_INIT_RESOURCE(sanctuary);
+    Q_INIT_RESOURCE(flat);
+}
 namespace {
 QLabel* label(QWidget* parent, const QString& name)
 {
@@ -55,6 +60,8 @@ const QStringList scenarios{"start", "microsoft", "apply", "pending", "pending-r
 struct SanctuaryHome::Ui {
     struct Row { QFrame* frame; QLabel *number, *title, *detail, *status; QPushButton* action; };
     QPointer<QPushButton> connection;
+    QTimer* connectionLabelTimer = nullptr;
+    bool showConnectedLabel = false;
     QPushButton* nextConnectionAction = nullptr;
     QMenu* connectionMenu = nullptr;
     QAction *refreshAccess = nullptr, *openProfile = nullptr, *changeMicrosoft = nullptr;
@@ -230,6 +237,15 @@ QPushButton* SanctuaryHome::createConnectionButton()
     auto& u = *m_ui;
     Q_ASSERT(!u.connection);
     u.connection = button(this, "nav-connection");
+    u.connection->setIconSize({16, 16});
+    u.connectionLabelTimer = new QTimer(u.connection);
+    u.connectionLabelTimer->setInterval(4000);
+    connect(u.connectionLabelTimer, &QTimer::timeout, this, [this] {
+        auto& ui = *m_ui;
+        if (!ui.connection || !ui.connection->isVisible()) return;
+        ui.showConnectedLabel = !ui.showConnectedLabel;
+        ui.connection->setText(connectionCompleteLabel());
+    });
     u.connectionMenu = new QMenu(u.connection);
     u.refreshAccess = u.connectionMenu->addAction(QString(), u.discordRefresh, &QPushButton::click);
     u.openProfile = u.connectionMenu->addAction(QString(), u.rows[2].action, &QPushButton::click);
@@ -244,6 +260,11 @@ QPushButton* SanctuaryHome::createConnectionButton()
     });
     refresh();
     return u.connection;
+}
+
+QString SanctuaryHome::connectionCompleteLabel() const
+{
+    return m_ui->showConnectedLabel ? text("Vous êtes connecté !", "You're connected!") : text("tout est bon!", "All set!");
 }
 
 void SanctuaryHome::refreshConnectionButton(int step, bool started, bool complete)
@@ -263,14 +284,24 @@ void SanctuaryHome::refreshConnectionButton(int step, bool started, bool complet
     u.managePack->setEnabled(m_realPack && u.rows[4].action->isEnabled());
 
     const auto progress = complete ? "complete" : started ? "partial" : "start";
-    if (u.connection->property("progress").toString() != progress)
+    if (u.connection->property("progress").toString() != progress) {
         setRole(u.connection, "progress", progress);
+        u.connection->setIcon(complete ? QIcon{} : QIcon(":/icons/flat/scalable/accounts.svg"));
+        u.showConnectedLabel = false;
+        if (complete) {
+            u.connectionLabelTimer->start();
+        } else {
+            u.connection->setAccessibleName({});
+            u.connectionLabelTimer->stop();
+        }
+    }
     auto* menu = complete ? u.connectionMenu : nullptr;
     if (u.connection->menu() != menu) u.connection->setMenu(menu);
     u.nextConnectionAction = nullptr;
     QString title, instructions;
     if (complete) {
-        title = text("Connecté", "Connected");
+        title = connectionCompleteLabel();
+        u.connection->setAccessibleName(text("Vous êtes connecté !", "You're connected!"));
         instructions = text("Cliquez pour gérer vos comptes ou vérifier le pack.",
                             "Click to manage your accounts or verify the pack.");
     } else if (step == 1) {

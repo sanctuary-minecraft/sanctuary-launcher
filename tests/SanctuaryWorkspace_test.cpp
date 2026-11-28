@@ -140,7 +140,6 @@ private slots:
         workspace.resize(1120, 760);
         workspace.show();
         QApplication::processEvents();
-        QVERIFY(!connection->icon().pixmap(connection->iconSize()).isNull());
         auto* homeNav=workspace.findChild<QPushButton*>("nav-home");
         auto* logsNav=workspace.findChild<QPushButton*>("nav-console");
         auto* communityGroup = workspace.findChild<QFrame*>("communityGroup");
