@@ -4,6 +4,7 @@
 #include "SanctuaryFeed.h"
 #include "SanctuarySession.h"
 #include "SanctuaryWordmark.h"
+#include "SanctuaryWorkspace.h"
 
 #include <QHBoxLayout>
 #include <QImage>
@@ -17,17 +18,20 @@
 #include <algorithm>
 
 SanctuaryResidents::SanctuaryResidents(SanctuarySession* session, QNetworkAccessManager* network, QWidget* parent)
-    : QWidget(parent), m_session(session), m_network(network), m_summary(new QLabel(this))
+    : QWidget(parent), m_session(session), m_network(network), m_title(new QLabel(this)), m_summary(new QLabel(this))
 {
     setObjectName("sanctuaryResidents");
     auto* row = new QHBoxLayout(this);
     row->setContentsMargins(22, 18, 22, 0);
-    row->setSpacing(12);
-    auto* wordmark = new SanctuaryWordmark(this);
+    row->setSpacing(0);
+    auto* wordmark = new SanctuaryWordmark(this, SanctuaryWorkspace::SidebarWidth - SanctuaryWorkspace::SidebarRightInset);
     wordmark->setObjectName("workspaceWordmark");
     row->addWidget(wordmark, 0, Qt::AlignVCenter);
-    m_summary->setObjectName("residentSummary");
-    row->addWidget(m_summary, 0, Qt::AlignVCenter);
+    row->addSpacing(SanctuaryWorkspace::SidebarRightInset + SanctuaryWorkspace::ColumnSpacing);
+    m_title->setObjectName("residentPageTitle");
+    m_title->setTextFormat(Qt::PlainText);
+    row->addWidget(m_title, 0, Qt::AlignVCenter);
+    row->addSpacing(12);
 
     auto* scroll = new QScrollArea(this);
     auto* faces = new QWidget(scroll);
@@ -41,11 +45,15 @@ SanctuaryResidents::SanctuaryResidents(SanctuarySession* session, QNetworkAccess
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setFixedHeight(43);
     row->addWidget(scroll, 1);
+    row->addSpacing(12);
+    m_summary->setObjectName("residentSummary");
+    row->addWidget(m_summary, 0, Qt::AlignVCenter);
 
     new SanctuaryAppearance::PaletteWatcher(this, [this] {
         SanctuaryAppearance::apply(this, QStringLiteral(R"(
             #sanctuaryResidents { background: @surface; }
             #sanctuaryResidents QLabel { color: @muted; font-size: 12px; }
+            #sanctuaryResidents QLabel#residentPageTitle { color: @text; font-size: 23px; font-weight: 600; }
             #sanctuaryResidents QScrollArea { border: none; background: @surface; }
             #sanctuaryResidents QLabel[residentFace="true"] { background: @panel; border: 1px solid @border; border-radius: 4px; }
             #sanctuaryResidents QLabel[residentFace="true"][online="true"] { border-color: @navGreenBorder; background: @greenPanel; }
@@ -77,6 +85,11 @@ void SanctuaryResidents::setFrench(bool french)
     if (m_french == french) return;
     m_french = french;
     render();
+}
+
+void SanctuaryResidents::setPageTitle(const QString& title)
+{
+    m_title->setText(title);
 }
 
 void SanctuaryResidents::reload()
@@ -133,7 +146,8 @@ void SanctuaryResidents::render()
         return;
     }
     const auto online = std::count(m_residents.cbegin(), m_residents.cend(), true);
-    m_summary->setText(text("Habitants · %1/%2 en ligne", "Residents · %1/%2 online").arg(online).arg(m_residents.size()));
+    m_summary->setText(text(online == 1 ? "Habitant en ligne · %1/%2" : "Habitants en ligne · %1/%2",
+                            "Residents online · %1/%2").arg(online).arg(m_residents.size()));
     for (auto it = m_residents.cbegin(); it != m_residents.cend(); ++it) {
         auto* face = new QLabel(it.key().left(1).toUpper(), this);
         face->setAlignment(Qt::AlignCenter);
@@ -143,7 +157,7 @@ void SanctuaryResidents::render()
         const auto description = it.key() + (it.value() ? text(" · En ligne", " · Online") : text(" · Déconnecté", " · Offline"));
         face->setToolTip(description);
         face->setAccessibleName(description);
-        m_facesLayout->insertWidget(m_facesLayout->count() - 1, face);
+        m_facesLayout->addWidget(face);
         m_labels.insert(it.key(), face);
         if (m_faces.contains(it.key())) displayFace(face, m_faces.value(it.key()), it.value());
         else requestFace(it.key());

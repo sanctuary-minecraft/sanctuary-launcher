@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include "SanctuarySession.h"
 #include "ui/SanctuaryResidents.h"
+#include "ui/SanctuaryWorkspace.h"
 
 class MemoryReply : public QNetworkReply {
 public:
@@ -119,6 +120,7 @@ private slots:
         QVERIFY(!session.photo("../../outside?token=test"));
 
         SanctuaryResidents roster(&session, &website);
+        roster.setPageTitle("Jouer");
         roster.resize(760, 70);
         roster.show();
         const auto face = [&roster](const QString& name) -> QLabel* {
@@ -130,13 +132,20 @@ private slots:
         QTRY_VERIFY(face("alex") && !face("alex")->pixmap().isNull());
         QTRY_VERIFY(face("sleepy") && !face("sleepy")->pixmap().isNull());
         const auto* logo = roster.findChild<QLabel*>("workspaceWordmark");
+        const auto* title = roster.findChild<QLabel*>("residentPageTitle");
         const auto* summary = roster.findChild<QLabel*>("residentSummary");
-        QVERIFY(logo && summary);
-        QVERIFY(summary->x() > logo->geometry().right());
-        QVERIFY(qAbs(logo->geometry().center().y() - summary->geometry().center().y()) <= 1);
+        QVERIFY(logo && title && summary);
+        QCOMPARE(logo->width(), SanctuaryWorkspace::SidebarWidth - SanctuaryWorkspace::SidebarRightInset);
+        QCOMPARE(title->x(), logo->x() + SanctuaryWorkspace::SidebarWidth + SanctuaryWorkspace::ColumnSpacing);
+        QCOMPARE(title->text(), QString("Jouer"));
+        QCOMPARE(summary->text(), QString("Habitant en ligne · 1/2"));
+        QCOMPARE(summary->geometry().right(), roster.width() - logo->x() - 1);
         const auto firstFace = face("alex")->mapTo(&roster, face("alex")->rect().center());
-        QVERIFY(firstFace.x() > summary->geometry().right());
-        QVERIFY(qAbs(logo->geometry().center().y() - firstFace.y()) <= 1);
+        const auto lastFace = face("sleepy")->mapTo(&roster, face("sleepy")->rect().topRight());
+        QVERIFY(firstFace.x() > title->geometry().right());
+        QVERIFY(lastFace.x() < summary->x());
+        QVERIFY(qAbs(title->geometry().center().y() - firstFace.y()) <= 1);
+        QVERIFY(qAbs(title->geometry().center().y() - summary->geometry().center().y()) <= 1);
         QCOMPARE(face("alex")->pixmap().toImage().pixelColor(0, 0), QColor(Qt::red));
         const auto offline = face("sleepy")->pixmap().toImage().pixelColor(0, 0);
         QCOMPARE(offline.red(), offline.green());

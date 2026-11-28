@@ -469,7 +469,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
                                        : "Local flow ready. Game launch and server connection await Mojang approval.");
     });
     m_sanctuaryHome->setEmbedded(true);
-    m_sanctuaryWorkspace = new SanctuaryWorkspace(m_sanctuaryStack, /*showWordmark=*/false);
+    m_sanctuaryHome->useWorkspaceTitle();
+    m_sanctuaryWorkspace = new SanctuaryWorkspace(m_sanctuaryStack, /*ownHeader=*/false);
     m_sanctuaryNews = new SanctuaryNewsPage;
     auto* discord = new SanctuarySession(APPLICATION->network(), this);
     m_sanctuaryWorkspace->setConnectionButton(m_sanctuaryHome->createConnectionButton());
@@ -489,6 +490,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     layout->addWidget(m_sanctuaryResidents);
     layout->addWidget(m_sanctuaryStack, 1);
     setCentralWidget(shell);
+    connect(m_sanctuaryWorkspace, &SanctuaryWorkspace::titleChanged, this, &MainWindow::refreshSanctuaryHeader);
+    connect(m_sanctuaryStack, &QStackedWidget::currentChanged, this, &MainWindow::refreshSanctuaryHeader);
+    refreshSanctuaryHeader();
     setMinimumSize(1000, 680);
     resize(1120, 760);
     auto* home = m_sanctuaryHome;
@@ -627,6 +631,12 @@ void MainWindow::showSanctuaryHome()
     ui->statusBar->hide();
 }
 
+void MainWindow::refreshSanctuaryHeader()
+{
+    if (const auto* workspace = qobject_cast<SanctuaryWorkspace*>(m_sanctuaryStack->currentWidget()))
+        m_sanctuaryResidents->setPageTitle(workspace->currentTitle());
+}
+
 void MainWindow::showSanctuaryTools(const QString& page)
 {
     const bool fr = APPLICATION->settings()->get("Language").toString().startsWith("fr");
@@ -667,9 +677,10 @@ void MainWindow::showSanctuarySettings(const QString& page)
 {
     if (!m_sanctuaryStack) return;
     if (!m_sanctuarySettings) {
-        m_sanctuarySettings = new SanctuaryWorkspace(m_sanctuaryStack, /*showWordmark=*/false);
+        m_sanctuarySettings = new SanctuaryWorkspace(m_sanctuaryStack, /*ownHeader=*/false);
         m_sanctuarySettings->setPages(APPLICATION->createSanctuarySettingsPages(), true);
         m_sanctuaryStack->addWidget(m_sanctuarySettings);
+        connect(m_sanctuarySettings, &SanctuaryWorkspace::titleChanged, this, &MainWindow::refreshSanctuaryHeader);
         connect(m_sanctuarySettings, &SanctuaryWorkspace::homeRequested, this, &MainWindow::showSanctuaryHome);
         connect(m_sanctuarySettings, &SanctuaryWorkspace::settingsApplied, APPLICATION, &Application::globalSettingsApplied);
         connect(m_sanctuarySettings, &SanctuaryWorkspace::settingsApplied, this, &MainWindow::refreshSanctuaryHome);

@@ -221,8 +221,12 @@ Le bundle macOS désigne explicitement le fichier ICNS Sanctuary. L’export
 compare ce fichier à la source officielle et vérifie l’absence du catalogue
 d’icônes hérité de Prism.
 
-## Version 0.2.6
+## Version 0.2.7
 
 Le bouton vert de la barre latérale alterne entre « tout est bon! » et
 « Vous êtes connecté ! » toutes les quatre secondes. Les libellés sont
 centrés et le bouton ouvre le menu des comptes.
+
+Le logo couvre la largeur de la barre latérale. Les visages des habitants
+sont alignés sur le titre de la page dans un en-tête commun, avec le nombre
+de joueurs en ligne à droite.

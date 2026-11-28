@@ -124,7 +124,7 @@ private slots:
     }
     void sidebarGroupsHaveSpaceAndShareOneAccessibleSelection()
     {
-        SanctuaryWorkspace workspace;
+        SanctuaryWorkspace workspace(nullptr, /*ownHeader=*/false);
         auto* home = new SamplePage("home");
         auto* news = new SamplePage("news");
         auto* map = new SamplePage("map");
@@ -179,12 +179,18 @@ private slots:
         QTRY_VERIFY(homeBackground().hslSaturation() > 80);
         QTest::mouseMove(&workspace, awayFromSidebar);
         QTRY_COMPARE(homeBackground(), selected);
+        QCOMPARE(workspace.currentTitle(), QString("Jouer"));
+        QSignalSpy titleChanged(&workspace, &SanctuaryWorkspace::titleChanged);
         logsNav->setChecked(true); // Accessibility toggles the selection without synthesizing a mouse click.
         QCOMPARE(workspace.selectedPage(),static_cast<BasePage*>(logs));
+        QCOMPARE(workspace.currentTitle(), QString("Journaux du jeu"));
+        QVERIFY(workspace.findChild<QLabel*>("workspaceTitle")->isHidden());
+        QCOMPARE(titleChanged.count(), 1);
         QVERIFY(!homeNav->isChecked());
         homeNav->setFocus();
         QTest::keyClick(homeNav, Qt::Key_Space);
         QCOMPARE(workspace.selectedPage(),static_cast<BasePage*>(home));
+        QCOMPARE(workspace.currentTitle(), QString("Jouer"));
         QVERIFY(!logsNav->isChecked());
     }
     void newsUsesPublishedArticlesRatherThanTheWholeLoginPage()

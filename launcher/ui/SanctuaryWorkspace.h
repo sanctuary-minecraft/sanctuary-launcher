@@ -17,7 +17,11 @@ class QVBoxLayout;
 class SanctuaryWorkspace : public QWidget, public BasePageContainer {
     Q_OBJECT
 public:
-    explicit SanctuaryWorkspace(QWidget* parent = nullptr, bool showWordmark = true);
+    static constexpr int SidebarWidth = 210;
+    static constexpr int SidebarRightInset = 10;
+    static constexpr int ColumnSpacing = 6;
+
+    explicit SanctuaryWorkspace(QWidget* parent = nullptr, bool ownHeader = true);
     ~SanctuaryWorkspace() override;
     void setPages(const QList<BasePage*>& pages, bool global = false);
     void appendPages(const QList<BasePage*>& pages);
@@ -25,6 +29,7 @@ public:
     void setPlayReady(bool ready);
     void setGameBusy(bool synchronizing, bool running = false);
     void setFrench(bool french);
+    QString currentTitle() const;
     bool saveAll();
     bool selectPage(QString pageId) override;
     BasePage* selectedPage() const override { return m_current; }
@@ -34,9 +39,12 @@ public:
 signals:
     void homeRequested();
     void settingsApplied();
+    void titleChanged();
 
 private:
     void applyAppearance();
+    void updateTitle(const QString& title);
+    void updateToolbar();
     QString name(BasePage* page) const;
     QList<BasePage*> m_pages;
     QSet<BasePage*> m_visited;
@@ -51,4 +59,5 @@ private:
     QPushButton *m_home, *m_save;
     bool m_french = true;
     bool m_global = false;
+    bool m_ownHeader;
 };

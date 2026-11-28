@@ -116,25 +116,27 @@ static QIcon navigationIcon(BasePage* page)
     return icon.isEmpty() ? page->icon() : sidebarIcon(icon);
 }
 
-SanctuaryWorkspace::SanctuaryWorkspace(QWidget* parent, bool showWordmark) : QWidget(parent), m_navSelection(new QButtonGroup(this))
+SanctuaryWorkspace::SanctuaryWorkspace(QWidget* parent, bool ownHeader)
+    : QWidget(parent), m_navSelection(new QButtonGroup(this)), m_ownHeader(ownHeader)
 {
     initializeWorkspaceResources();
     setObjectName("sanctuaryWorkspace");
     new SanctuaryAppearance::PaletteWatcher(this, [this] { applyAppearance(); });
     auto* body = new QHBoxLayout(this);
-    body->setContentsMargins(22, showWordmark ? 18 : 6, 22, 18);
+    body->setContentsMargins(22, ownHeader ? 18 : 6, 22, 18);
+    body->setSpacing(ColumnSpacing);
     auto* sidebar = new QVBoxLayout;
-    if (showWordmark) {
-        auto* wordmark = new SanctuaryWordmark(this);
+    if (ownHeader) {
+        auto* wordmark = new SanctuaryWordmark(this, SidebarWidth - SidebarRightInset);
         wordmark->setObjectName("workspaceWordmark");
         sidebar->addWidget(wordmark, 0, Qt::AlignLeft | Qt::AlignTop);
     }
     auto* navScroll = new QScrollArea(this);
     navScroll->setWidgetResizable(true);
-    navScroll->setFixedWidth(210);
+    navScroll->setFixedWidth(SidebarWidth);
     auto* nav = new QWidget(navScroll);
     m_navLayout = new QVBoxLayout(nav);
-    m_navLayout->setContentsMargins(0, 10, 10, 0);
+    m_navLayout->setContentsMargins(0, 10, SidebarRightInset, 0);
     m_navLayout->setSpacing(2);
     m_navLayout->addStretch();
     navScroll->setWidget(nav);
@@ -146,7 +148,8 @@ SanctuaryWorkspace::SanctuaryWorkspace(QWidget* parent, bool showWordmark) : QWi
     header->setContentsMargins(0, 0, 0, 0);
     m_title = new QLabel(m_toolbar);
     m_title->setObjectName("workspaceTitle");
-    header->addWidget(m_title, 1);
+    header->addWidget(m_title);
+    header->addStretch();
     m_home = new QPushButton(m_toolbar);
     m_home->setObjectName("workspaceHome");
     header->addWidget(m_home);
@@ -297,7 +300,7 @@ void SanctuaryWorkspace::appendPages(const QList<BasePage*>& pages)
         }
         connect(nav, &QPushButton::toggled, this, [this, page](bool checked) { if (checked) selectPage(page->id()); });
         page->updateExtraInfo = [this, page](const QString&, const QString& info) {
-            if (m_current == page) m_title->setText(name(page) + info);
+            if (m_current == page) updateTitle(name(page) + info);
         };
     }
     refreshContainer();
@@ -309,12 +312,34 @@ void SanctuaryWorkspace::setFrench(bool french)
     m_french = french;
     m_home->setText(french ? "Accueil" : "Home");
     m_save->setText(french ? "Enregistrer" : "Save");
-    m_home->setVisible(m_global || !getPage("home"));
     for (auto* page : m_pages) {
         if (auto* site = dynamic_cast<SanctuarySitePage*>(page)) site->setFrench(french);
         m_navigation.value(page->id())->setText(name(page));
     }
-    if (m_current) m_title->setText(name(m_current));
+    if (m_current) updateTitle(name(m_current));
+    updateToolbar();
+}
+
+QString SanctuaryWorkspace::currentTitle() const
+{
+    return m_title->text();
+}
+
+void SanctuaryWorkspace::updateTitle(const QString& title)
+{
+    if (m_title->text() == title) return;
+    m_title->setText(title);
+    emit titleChanged();
+}
+
+void SanctuaryWorkspace::updateToolbar()
+{
+    const auto id = m_current ? m_current->id() : QString();
+    const bool contentTitle = id == "home" || id == "setup";
+    m_title->setVisible(m_ownHeader && !contentTitle);
+    m_home->setVisible(m_global || !getPage("home"));
+    m_save->setVisible(!contentTitle && id != "news" && id != "map" && id != "wiki");
+    m_toolbar->setVisible(!contentTitle && (!m_title->isHidden() || !m_home->isHidden() || !m_save->isHidden()));
 }
 
 BasePage* SanctuaryWorkspace::getPage(QString id)
@@ -340,10 +365,8 @@ bool SanctuaryWorkspace::selectPage(QString id)
     m_visited.insert(next);
     m_stack->setCurrentWidget(dynamic_cast<QWidget*>(next));
     for (auto it = m_navigation.begin(); it != m_navigation.end(); ++it) it.value()->setChecked(it.key() == id);
-    m_title->setText(name(next));
-    m_title->setVisible(id != "home" && id != "setup"); // Home owns the current-step header.
-    m_toolbar->setVisible(id != "home" && id != "setup");
-    m_save->setVisible(id != "home" && id != "news" && id != "map" && id != "wiki");
+    updateTitle(name(next));
+    updateToolbar();
     m_feedback->clear();
     m_feedback->hide();
     next->opened();

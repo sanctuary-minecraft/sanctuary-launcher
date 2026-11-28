@@ -28,6 +28,7 @@ public:
     void setPackState(bool verified, bool busy, const QString& version, const QString& message, int progress = -1);
     void showFeedback(const QString& message);
     void setEmbedded(bool embedded);
+    void useWorkspaceTitle();
     QString id() const override { return m_view == View::Setup ? "setup" : "home"; }
     QString displayName() const override { return m_view == View::Setup ? (m_french ? "Bien démarrer" : "Getting started") : (m_french ? "Jouer" : "Play"); }
     QIcon icon() const override { return QIcon(":/sanctuary/icon.png"); }

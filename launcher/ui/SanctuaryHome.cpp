@@ -193,6 +193,11 @@ void SanctuaryHome::setEmbedded(bool embedded)
     refresh();
 }
 
+void SanctuaryHome::useWorkspaceTitle()
+{
+    m_ui->heading->hide();
+}
+
 void SanctuaryHome::setDiscordState(bool connected, bool busy, const QJsonObject& profile, const QString& message)
 {
     m_onlineSession = true;

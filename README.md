@@ -2,16 +2,16 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-La version **0.2.6** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
+La version **0.2.7** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
 
 [Téléchargements Sanctuary](https://sanctuary-minecraft.net/telechargements) · [Sources publiques et releases GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher)
 
 ## Interface actuelle
 
-Le bandeau des habitants est aligné à droite du logo Sanctuary dans toutes les
-pages et les réglages. Après connexion Discord, il affiche les visages Minecraft des joueurs
-autorisés, avec leur statut en infobulle. Les joueurs en ligne apparaissent en
-couleur et les joueurs déconnectés en gris.
+Le logo Sanctuary occupe la largeur de la barre latérale. Le titre de la page
+partage sa ligne avec les visages Minecraft des habitants et le nombre de
+joueurs en ligne, à droite. Après connexion Discord, les joueurs en ligne
+apparaissent en couleur et les joueurs déconnectés en gris.
 
 **Jouer** ouvre le tableau de bord dès le démarrage. La date et
 l’heure locales apparaissent juste en dessous et s’actualisent automatiquement.
@@ -46,9 +46,8 @@ bleu au survol.
 Les outils sont neutres au repos et prennent un accent violet.
 
 **Actualités** consulte l'historique des publications du site dans un onglet
-séparé. Le logo PNG original occupe seul le haut de la barre latérale ; il est
-dessiné depuis sa résolution complète pour les écrans Retina, sans réduction
-intermédiaire en basse résolution.
+séparé. Le logo PNG original est dessiné depuis sa résolution complète
+pour les écrans Retina.
 
 **Discord est raccordé au site Sanctuary** : Connecter Discord ouvre le
 navigateur, puis une confirmation lie ce launcher au compte déjà présent.

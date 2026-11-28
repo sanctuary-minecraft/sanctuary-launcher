@@ -4,12 +4,12 @@
 
 static void initializeWordmarkResources() { Q_INIT_RESOURCE(sanctuary); }
 
-SanctuaryWordmark::SanctuaryWordmark(QWidget* parent) : QLabel(parent)
+SanctuaryWordmark::SanctuaryWordmark(QWidget* parent, int width) : QLabel(parent)
 {
     initializeWordmarkResources();
     const QPixmap source(":/sanctuary/wordmark.png");
     setPixmap(source);
-    setFixedSize(180, source.isNull() ? 30 : qRound(180.0 * source.height() / source.width()));
+    setFixedSize(width, source.isNull() ? 30 : qRound(double(width) * source.height() / source.width()));
     setAccessibleName("Sanctuary");
 }
 

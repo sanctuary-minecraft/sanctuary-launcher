@@ -93,6 +93,7 @@ class MainWindow : public QMainWindow {
    private:
     void showSanctuaryHome();
     void refreshSanctuaryHome();
+    void refreshSanctuaryHeader();
     void connectSanctuaryMicrosoft();
     void launchSanctuary(bool joinSanctuary);
     QString m_sanctuaryMicrosoftMessage;

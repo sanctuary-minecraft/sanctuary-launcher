@@ -18,6 +18,7 @@ class SanctuaryResidents final : public QWidget {
 public:
     SanctuaryResidents(SanctuarySession* session, QNetworkAccessManager* network, QWidget* parent = nullptr);
     void setFrench(bool french);
+    void setPageTitle(const QString& title);
 
 private:
     enum class Status { Disconnected, Loading, Ready, Unavailable };
@@ -29,6 +30,7 @@ private:
 
     SanctuarySession* m_session;
     QNetworkAccessManager* m_network;
+    QLabel* m_title;
     QLabel* m_summary;
     QHBoxLayout* m_facesLayout;
     QPointer<QNetworkReply> m_request;
