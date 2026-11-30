@@ -84,7 +84,7 @@ SanctuaryFeed::SanctuaryFeed(const QString& kind, QWidget* parent, QNetworkAcces
             if (url.scheme() == "https" && url.host() == "sanctuary-minecraft.net") emit linkRequested(url);
         });
     } else {
-        auto* scroll = new QScrollArea(this);
+        auto* scroll = m_postScroll = new QScrollArea(this);
         scroll->setObjectName("postScroll");
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setWidgetResizable(true);
@@ -248,7 +248,6 @@ void SanctuaryFeed::loadPhoto(const QString& id, QLabel* label)
 void SanctuaryFeed::setEntries(const QJsonArray& entries)
 {
     if (!m_posts || (m_entries == entries && m_posts->count() > 0)) return;
-    if (entries.isEmpty()) m_latestBulletin.clear();
     m_entries = entries;
     ++m_generation;
     m_details.clear();
@@ -259,12 +258,15 @@ void SanctuaryFeed::setEntries(const QJsonArray& entries)
     }
     int count = 0;
     const auto previousOpen = m_openId;
+    QString latestId;
     m_openId.clear();
     for (const auto& value : entries) {
         if (count++ >= (m_kind == "bulletin" ? 1 : 3)) break;
         const auto entry = value.toObject();
         const auto id = entry.value("id").toString();
         if (QUuid(id).isNull() || m_details.contains(id)) continue;
+        if (latestId.isEmpty() && (m_kind == "bulletin" || m_kind == "article"))
+            latestId = id;
         const auto url = QUrl("https://sanctuary-minecraft.net/communaute/" + id);
         auto* post = new QWidget(this);
         post->setObjectName("communityPost");
@@ -349,10 +351,13 @@ void SanctuaryFeed::setEntries(const QJsonArray& entries)
             }
         });
         m_posts->addWidget(post);
-        const bool newBulletin = m_kind == "bulletin" && m_latestBulletin != id;
-        if (newBulletin) m_latestBulletin = id;
-        if (newBulletin || previousOpen == id) emit title->linkActivated("toggle");
     }
+    const bool followLatest = !latestId.isEmpty() && latestId != m_latestEntryId
+        && (previousOpen == m_latestEntryId || !m_details.contains(previousOpen));
+    m_latestEntryId = latestId;
+    const auto openId = followLatest ? latestId : previousOpen;
+    if (auto* title = m_titles.value(openId).data()) emit title->linkActivated("toggle");
+    if (followLatest) m_postScroll->verticalScrollBar()->setValue(0);
     status(entries.isEmpty() ? (m_french ? "Aucune publication" : "No posts") : QString());
 }
 

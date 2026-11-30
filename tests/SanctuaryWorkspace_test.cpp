@@ -235,8 +235,10 @@ private slots:
         QApplication::processEvents();
         auto* title=feed.findChild<QLabel*>("postTitle");
         auto* details=feed.findChild<QWidget*>("postDetails");
-        QVERIFY(details->isHidden());
+        QVERIFY(details->isVisible());
         QSignalSpy external(&feed,&SanctuaryFeed::linkRequested);
+        QVERIFY(QMetaObject::invokeMethod(title,"linkActivated",Q_ARG(QString,"toggle")));
+        QVERIFY(details->isHidden());
         QVERIFY(QMetaObject::invokeMethod(title,"linkActivated",Q_ARG(QString,"toggle")));
         QVERIFY(details->isVisible());
         QCOMPARE(external.count(),0);
@@ -258,12 +260,25 @@ private slots:
         QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
         const auto titles=feed.findChildren<QLabel*>("postTitle");
         const auto panels=feed.findChildren<QWidget*>("postDetails");
+        QVERIFY(panels[0]->isHidden()); // Refreshing the same latest article preserves a manual collapse.
         QVERIFY(QMetaObject::invokeMethod(titles[0],"linkActivated",Q_ARG(QString,"toggle")));
         QVERIFY(QMetaObject::invokeMethod(titles[1],"linkActivated",Q_ARG(QString,"toggle")));
         QApplication::processEvents();
         QVERIFY(panels[0]->isHidden());
         QVERIFY(panels[1]->isVisible());
         QTRY_VERIFY(feed.findChild<QScrollArea*>("postScroll")->verticalScrollBar()->maximum()>0);
+        auto newer = post;
+        newer.insert("id", "33333333-3333-4333-8333-333333333333");
+        feed.setEntries({newer,post,second});
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        const auto refreshedPanels = feed.findChildren<QWidget*>("postDetails");
+        QCOMPARE(refreshedPanels.size(),3);
+        QVERIFY(refreshedPanels[0]->isHidden());
+        QTRY_VERIFY(refreshedPanels[2]->isVisible()); // Keep an older article open while it is being read.
+        feed.setEntries({});
+        QCoreApplication::sendPostedEvents(nullptr,QEvent::DeferredDelete);
+        feed.setEntries({newer,post});
+        QTRY_VERIFY(feed.findChild<QWidget*>("postDetails")->isVisible());
         feed.setEntries({});
         for (auto* entry : feed.findChildren<QWidget*>("communityPost")) QVERIFY(!entry->isVisible());
     }

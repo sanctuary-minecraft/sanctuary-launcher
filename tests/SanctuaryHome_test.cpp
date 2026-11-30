@@ -396,7 +396,8 @@ private slots:
             {"title","Publication de test"},{"body","Texte de test du rendu Qt, sans données privées. Les titres déplient la publication dans le launcher."}};
         for (auto* feed : home->findChildren<SanctuaryFeed*>()) {
             feed->setEntries({post});
-            QMetaObject::invokeMethod(feed->findChild<QLabel*>("postTitle"),"linkActivated",Q_ARG(QString,"toggle"));
+            if (feed->findChild<QWidget*>("postDetails")->isHidden())
+                QMetaObject::invokeMethod(feed->findChild<QLabel*>("postTitle"),"linkActivated",Q_ARG(QString,"toggle"));
         }
         for (const QSize size : {QSize(1000,680),QSize(1120,760),QSize(1280,800),QSize(1600,900)}) {
             window.resize(size);

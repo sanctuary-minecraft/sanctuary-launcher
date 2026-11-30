@@ -9,6 +9,7 @@
 #include <QJsonDocument>
 #include <QJsonArray>
 #include "SanctuarySession.h"
+#include "ui/SanctuaryFeed.h"
 #include "ui/SanctuaryResidents.h"
 #include "ui/SanctuaryWorkspace.h"
 
@@ -52,6 +53,15 @@ protected:
         }
         QJsonObject response;
         const auto path=req.url().path();
+        if (path.endsWith("/photo")) {
+            QImage image(64,36,QImage::Format_RGB32);
+            image.fill(Qt::blue);
+            QByteArray bytes;
+            QBuffer buffer(&bytes);
+            buffer.open(QIODevice::WriteOnly);
+            image.save(&buffer,"JPEG");
+            return new MemoryReply(req,bytes,this);
+        }
         if (path.endsWith("/device")) response={{"device_code",QString(64,'a')},{"user_code","AB12CD34EF"},{"verification_uri_complete",invalidBrowser ? "https://untrusted.example/launcher/connect?code=AB12CD34EF" : "https://sanctuary-minecraft.net/launcher/connect?code=AB12CD34EF"}};
         else if (path.endsWith("/token")) response={{"access_token",QString(64,'b')}};
         else if (path.endsWith("/profile")) response={{"version",1},{"user",QJsonObject{{"display_name","Example player"}}},{"access",QJsonObject{{"status","granted"}}}};
@@ -112,11 +122,20 @@ private slots:
         auto* feed=session.feed("article",true);
         connect(feed,&QNetworkReply::finished,feed,&QObject::deleteLater);
         QCOMPARE(website.requests.last().url().host(),QString("sanctuary-minecraft.net"));
-        auto* photo=session.photo("11111111-1111-4111-8111-111111111111");
-        QVERIFY(photo);
-        connect(photo,&QNetworkReply::finished,photo,&QObject::deleteLater);
+        QVERIFY(website.requests.last().url().query().contains("sort=recent"));
+        SanctuaryFeed gazette("article",nullptr,&website);
+        gazette.setSession(&session);
+        gazette.resize(400,240);
+        gazette.show();
+        const QJsonObject latest{{"id","11111111-1111-4111-8111-111111111111"},{"title","Latest"},{"has_photo",true}};
+        const QJsonObject older{{"id","22222222-2222-4222-8222-222222222222"},{"title","Older"},{"has_photo",true}};
+        gazette.setEntries({latest,older});
         QCOMPARE(website.requests.last().url(),QUrl("https://sanctuary-minecraft.net/api/launcher/v1/posts/11111111-1111-4111-8111-111111111111/photo"));
         QCOMPARE(website.requests.last().rawHeader("Authorization"),QByteArray("Bearer ")+QByteArray(64,'b'));
+        const auto photos = gazette.findChildren<QLabel*>("postPhoto");
+        QCOMPARE(photos.size(),2);
+        QTRY_VERIFY(photos[0]->isVisible() && !photos[0]->pixmap().isNull());
+        QVERIFY(!photos[1]->isVisible() && photos[1]->pixmap().isNull());
         QVERIFY(!session.photo("../../outside?token=test"));
 
         SanctuaryResidents roster(&session, &website);

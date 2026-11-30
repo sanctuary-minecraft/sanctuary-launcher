@@ -230,3 +230,8 @@ centrés et le bouton ouvre le menu des comptes.
 Le logo couvre la largeur de la barre latérale. Les visages des habitants
 sont alignés sur le titre de la page dans un en-tête commun, avec le nombre
 de joueurs en ligne à droite.
+
+## Version 0.2.8
+
+La Gazette ouvre automatiquement son article le plus récent et charge sa
+photo. Les mises à jour du même article conservent son état ouvert ou fermé.

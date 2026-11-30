@@ -275,7 +275,8 @@ void SanctuarySession::disconnectAccount()
 }
 QNetworkReply* SanctuarySession::feed(const QString& kind, bool french)
 {
-    return request("feed?kind=" + kind + "&lang=" + (french ? "fr" : "en"));
+    return request("feed?kind=" + kind + "&lang=" + (french ? "fr" : "en")
+        + (kind == "article" ? "&sort=recent" : ""));
 }
 
 QNetworkReply* SanctuarySession::photo(const QString& id)

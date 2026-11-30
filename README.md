@@ -2,7 +2,7 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-La version **0.2.7** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
+La version **0.2.8** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
 
 [Téléchargements Sanctuary](https://sanctuary-minecraft.net/telechargements) · [Sources publiques et releases GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher)
 
@@ -26,7 +26,8 @@ Intendance, Gazette ou Tableau d’affichage. Le titre reste visible au-dessus
 du contenu dépliable, sans barre d’actions supplémentaire.
 Les publications de Gazette et du Tableau montrent le visage du skin Minecraft
 de leur auteur près du titre ; l’Intendance reste sans visage.
-Un clic déplie le texte complet et les photos de la Gazette, comme sur le site.
+Le dernier article de la Gazette s’ouvre à l’accueil et charge sa photo
+lorsqu’elle est disponible. Un clic ouvre ou replie une publication.
 Chaque flux peut défiler dans le body ; Jouer reste fixé en bas à droite.
 
 Le bouton de connexion dans la barre latérale indique l’étape suivante.
