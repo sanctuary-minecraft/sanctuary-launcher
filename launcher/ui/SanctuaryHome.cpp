@@ -271,7 +271,7 @@ QPushButton* SanctuaryHome::createConnectionButton()
 
 QString SanctuaryHome::connectionCompleteLabel() const
 {
-    return m_ui->showConnectedLabel ? text("Vous êtes connecté !", "You're connected!") : text("tout est bon!", "All set!");
+    return m_ui->showConnectedLabel ? text("Vous êtes connecté !", "You're connected!") : text("tout est bon ?", "All set?");
 }
 
 void SanctuaryHome::refreshConnectionButton(int step, bool started, bool complete)

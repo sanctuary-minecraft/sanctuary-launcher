@@ -487,7 +487,7 @@ private slots:
         QCOMPARE(install.count(), 1);
         playPage->setPackState(true, false, "beta.387", {});
         playPage->setState(true, true, true);
-        QCOMPARE(connection->text(), QString("tout est bon!"));
+        QCOMPARE(connection->text(), QString("tout est bon ?"));
         QVERIFY(connection->icon().isNull());
         QCOMPARE(connection->property("progress").toString(), QString("complete"));
         QVERIFY(connection->menu());
@@ -516,7 +516,7 @@ private slots:
 
         playPage->setState(true, true, false);
         workspace.setFrench(false);
-        QCOMPARE(connection->text(), QString("All set!"));
+        QCOMPARE(connection->text(), QString("All set?"));
         QTRY_COMPARE_WITH_TIMEOUT(connection->text(), QString("You're connected!"), 5000);
         QCOMPARE(workspace.findChild<QPushButton*>("nav-home")->text(), QString("Play"));
         playPage->setState(true, true, true);
