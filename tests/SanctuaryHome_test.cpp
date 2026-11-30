@@ -496,6 +496,24 @@ private slots:
         QCOMPARE(workspace.selectedPage(), static_cast<BasePage*>(playPage));
         if (!capture.isEmpty()) QVERIFY(workspace.grab().save(capture + "/sidebar-connected.png"));
 
+        playPage->setPackState(true, false, "beta.387", {}, -1, "beta.394");
+        QCOMPARE(connection->text(), QString("Mise à jour disponible"));
+        QCOMPARE(connection->property("progress").toString(), QString("update"));
+        QVERIFY(connection->toolTip().contains("beta.394"));
+        QVERIFY(connection->icon().isNull());
+        QVERIFY(!connection->menu());
+        QCOMPARE(install.count(), 1);
+        playPage->setGameBusy(true);
+        QVERIFY(!connection->isEnabled());
+        QVERIFY(connection->toolTip().contains("Fermez le jeu"));
+        playPage->setGameBusy(false);
+        QVERIFY(connection->isEnabled());
+        connection->click();
+        QCOMPARE(install.count(), 2);
+        playPage->setPackState(true, false, "beta.394", {});
+        QCOMPARE(connection->property("progress").toString(), QString("complete"));
+        QVERIFY(connection->menu());
+
         playPage->setState(true, true, false);
         workspace.setFrench(false);
         QCOMPARE(connection->text(), QString("All set!"));

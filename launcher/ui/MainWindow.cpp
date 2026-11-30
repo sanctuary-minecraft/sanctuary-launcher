@@ -554,7 +554,7 @@ void MainWindow::refreshSanctuaryHome()
     m_sanctuaryHome->setMicrosoftSignInState(signInMode, bool(verifiedAccount),
         verifiedAccount ? verifiedAccount->profileName() : QString(), m_sanctuaryMicrosoftMessage);
     m_sanctuaryHome->setPackState(m_sanctuaryPack->verified(), m_sanctuaryPack->busy(),
-        m_sanctuaryPack->version(), m_sanctuaryPack->message(), m_sanctuaryPack->progress());
+        m_sanctuaryPack->version(), m_sanctuaryPack->message(), m_sanctuaryPack->progress(), m_sanctuaryPack->availableVersion());
     m_sanctuaryHome->setGameBusy(!APPLICATION->updatesAreAllowed());
     ensureSanctuaryPages();
     if (m_sanctuaryWorkspace) {

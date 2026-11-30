@@ -53,6 +53,34 @@ QString managedPath(const QString& root, const QString& relative)
 }
 const QUrl archiveUrl("https://sanctuary-minecraft.net/downloads/sanctuary-prism.zip");
 const QUrl channelUrl("https://sanctuary-minecraft.net/distribution/packwiz/stable/pack.toml");
+constexpr qsizetype maxManifestSize = 65536;
+
+QNetworkReply* requestChannelManifest()
+{
+    QNetworkRequest request(channelUrl);
+    request.setTransferTimeout(30000);
+    request.setRawHeader("Cache-Control", "no-cache");
+    request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+    auto* reply = APPLICATION->network()->get(request);
+    reply->setReadBufferSize(maxManifestSize + 1);
+    QObject::connect(reply, &QNetworkReply::readyRead, reply, [reply] {
+        if (reply->bytesAvailable() > maxManifestSize) reply->abort();
+    });
+    return reply;
+}
+
+QUrl manifestLocation(const QNetworkReply* reply)
+{
+    // The proxy rewrites the stable route without issuing an HTTP redirect.
+    const auto location = reply->rawHeader("Content-Location");
+    return location.isEmpty() ? reply->url() : reply->url().resolved(QUrl::fromEncoded(location, QUrl::StrictMode));
+}
+
+bool manifestRequestSucceeded(const QNetworkReply* reply)
+{
+    return reply->error() == QNetworkReply::NoError && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200;
+}
 }
 
 SanctuaryPack::SanctuaryPack(QWidget* owner) : QObject(owner), m_owner(owner)
@@ -91,11 +119,17 @@ SanctuaryPack::SanctuaryPack(QWidget* owner) : QObject(owner), m_owner(owner)
         APPLICATION->settings()->set("SanctuaryPackHash", QString::fromLatin1(m_manifestHash));
         m_busy = false;
         m_verified = true;
+        m_availableVersion.clear();
         m_progress = 100;
         m_message = packText("Pack officiel vérifié · %1", "Official pack verified · %1").arg(m_version);
         emit changed();
         emit instanceReady();
+        checkForUpdate();
     });
+    auto* updateCheck = new QTimer(this);
+    connect(updateCheck, &QTimer::timeout, this, &SanctuaryPack::checkForUpdate);
+    updateCheck->start(5 * 60 * 1000);
+    QTimer::singleShot(0, this, &SanctuaryPack::checkForUpdate);
 }
 
 SanctuaryPack::~SanctuaryPack()
@@ -135,12 +169,36 @@ bool SanctuaryPack::parseManifest(const QByteArray& bytes, const QUrl& resolved,
     const QRegularExpression immutable("^/distribution/packwiz/channels/[0-9a-f]{40}/pack\\.toml$");
     const auto match = QRegularExpression("(?m)^version\\s*=\\s*\"(beta\\.[0-9]{3,})\"\\s*$").match(QString::fromUtf8(bytes));
     if (resolved.scheme() != "https" || resolved.host() != "sanctuary-minecraft.net" || !immutable.match(resolved.path()).hasMatch()
-        || resolved.hasQuery() || resolved.hasFragment() || bytes.size() > 65536 || !match.hasMatch()) {
+        || resolved.hasQuery() || resolved.hasFragment() || bytes.size() > maxManifestSize || !match.hasMatch()) {
         *error = packText("Le canal Sanctuary n'a pas fourni un manifeste Beta immuable reconnu.", "The Sanctuary channel did not return a recognized immutable Beta manifest.");
         return false;
     }
     *version = match.captured(1);
     return true;
+}
+
+std::optional<QString> SanctuaryPack::availableUpdate(const QByteArray& bytes, const QUrl& resolved, const QByteArray& installedHash)
+{
+    QString version, error;
+    if (installedHash.isEmpty() || !parseManifest(bytes, resolved, &version, &error)) return std::nullopt;
+    return QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex() == installedHash ? QString() : version;
+}
+
+void SanctuaryPack::checkForUpdate()
+{
+    if (!m_verified || m_busy || m_checkReply || !instance()) return;
+    auto* reply = requestChannelManifest();
+    m_checkReply = reply;
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (m_checkReply != reply) return;
+        m_checkReply.clear();
+        if (!m_verified || !instance() || !manifestRequestSucceeded(reply)) return;
+        const auto version = availableUpdate(reply->readAll(), manifestLocation(reply), m_manifestHash);
+        if (!version || *version == m_availableVersion) return;
+        m_availableVersion = *version;
+        emit changed();
+    });
 }
 
 bool SanctuaryPack::verifyManagedFiles(const QString& root, const QByteArray& packHash, QString* error)
@@ -175,6 +233,10 @@ void SanctuaryPack::installOrUpdate()
     if (m_busy) return;
     if (!APPLICATION->updatesAreAllowed() || (instance() && instance()->isRunning())) { m_message = packText("Fermez le jeu avant de mettre à jour le pack.", "Close the game before updating the pack."); emit changed(); return; }
     m_busy = true;
+    if (auto* check = m_checkReply.data()) {
+        m_checkReply.clear();
+        check->abort();
+    }
     m_cancelled = false;
     m_verified = false;
     m_progress = -1;
@@ -225,20 +287,14 @@ void SanctuaryPack::synchronize()
     m_message = packText("Vérification du canal Sanctuary Update…", "Checking the Sanctuary Update channel…");
     m_progress = -1;
     emit changed();
-    QNetworkRequest request(channelUrl);
-    request.setTransferTimeout(30000);
-    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
-    auto* reply = APPLICATION->network()->get(request);
+    auto* reply = requestChannelManifest();
     m_reply = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply] {
         const auto bytes = reply->readAll();
-        // Le canal stable est réécrit par le proxy sans redirection HTTP.
-        const auto location = reply->rawHeader("Content-Location");
-        const auto resolved = location.isEmpty() ? reply->url() : reply->url().resolved(QUrl::fromEncoded(location, QUrl::StrictMode));
-        const auto networkError = reply->error();
+        const auto resolved = manifestLocation(reply);
         reply->deleteLater();
         if (m_cancelled) { fail(packText("Synchronisation annulée.", "Synchronization cancelled.")); return; }
-        if (networkError != QNetworkReply::NoError) { fail(packText("Le canal de mise à jour est indisponible. Réessayez.", "The update channel is unavailable. Please retry.")); return; }
+        if (!manifestRequestSucceeded(reply)) { fail(packText("Le canal de mise à jour est indisponible. Réessayez.", "The update channel is unavailable. Please retry.")); return; }
         QString error;
         if (!parseManifest(bytes, resolved, &m_version, &error)) { fail(error); return; }
         runInstaller(bytes, resolved);

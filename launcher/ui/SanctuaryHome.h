@@ -25,7 +25,8 @@ public:
     QJsonObject localState() const;
     int activeStep() const;
     bool isLocalMode() const { return m_localMode; }
-    void setPackState(bool verified, bool busy, const QString& version, const QString& message, int progress = -1);
+    void setPackState(bool verified, bool busy, const QString& version, const QString& message, int progress = -1,
+                      const QString& availableVersion = {});
     void showFeedback(const QString& message);
     void setEmbedded(bool embedded);
     void useWorkspaceTitle();
@@ -83,7 +84,7 @@ private:
     bool m_packVerified = false;
     bool m_packBusy = false;
     int m_packProgress = -1;
-    QString m_packVersion, m_packMessage;
+    QString m_packVersion, m_packMessage, m_packUpdateVersion;
     bool m_communityVisible = false;
     bool m_embedded = false;
     View m_view;

@@ -163,7 +163,8 @@ void SanctuaryHome::applyAppearance()
 SanctuaryHome::~SanctuaryHome() = default;
 QString SanctuaryHome::text(const char* fr, const char* en) const { return QString::fromUtf8(m_french ? fr : en); }
 
-void SanctuaryHome::setPackState(bool verified, bool busy, const QString& version, const QString& message, int percent)
+void SanctuaryHome::setPackState(bool verified, bool busy, const QString& version, const QString& message, int percent,
+                                 const QString& availableVersion)
 {
     m_installTimer->stop();
     m_realPack = true;
@@ -172,6 +173,7 @@ void SanctuaryHome::setPackState(bool verified, bool busy, const QString& versio
     m_packVersion = version;
     m_packMessage = message;
     m_packProgress = percent;
+    m_packUpdateVersion = availableVersion;
     refresh();
 }
 
@@ -288,23 +290,31 @@ void SanctuaryHome::refreshConnectionButton(int step, bool started, bool complet
     u.disconnectDiscord->setEnabled(m_discordConnected);
     u.managePack->setEnabled(m_realPack && u.rows[4].action->isEnabled());
 
-    const auto progress = complete ? "complete" : started ? "partial" : "start";
+    const bool updateAvailable = complete && !m_packBusy && !m_packUpdateVersion.isEmpty();
+    const bool allSet = complete && !updateAvailable;
+    const auto progress = updateAvailable ? "update" : complete ? "complete" : started ? "partial" : "start";
     if (u.connection->property("progress").toString() != progress) {
         setRole(u.connection, "progress", progress);
         u.connection->setIcon(complete ? QIcon{} : QIcon(":/icons/flat/scalable/accounts.svg"));
         u.showConnectedLabel = false;
-        if (complete) {
+        if (allSet) {
             u.connectionLabelTimer->start();
         } else {
             u.connection->setAccessibleName({});
             u.connectionLabelTimer->stop();
         }
     }
-    auto* menu = complete ? u.connectionMenu : nullptr;
+    auto* menu = allSet ? u.connectionMenu : nullptr;
     if (u.connection->menu() != menu) u.connection->setMenu(menu);
     u.nextConnectionAction = nullptr;
     QString title, instructions;
-    if (complete) {
+    if (updateAvailable) {
+        u.nextConnectionAction = u.rows[4].action;
+        title = text("Mise à jour disponible", "Pack update available");
+        instructions = m_gameBusy
+            ? text("Fermez le jeu pour mettre à jour le pack vers %1.", "Close the game to update the pack to %1.").arg(m_packUpdateVersion)
+            : text("Le pack %1 est disponible. Cliquez pour le mettre à jour.", "Pack %1 is available. Click to update.").arg(m_packUpdateVersion);
+    } else if (allSet) {
         title = connectionCompleteLabel();
         u.connection->setAccessibleName(text("Vous êtes connecté !", "You're connected!"));
         instructions = text("Cliquez pour gérer vos comptes ou vérifier le pack.",
@@ -343,7 +353,7 @@ void SanctuaryHome::refreshConnectionButton(int step, bool started, bool complet
     u.connection->setText(title);
     u.connection->setToolTip(instructions);
     u.connection->setAccessibleDescription(instructions);
-    u.connection->setEnabled(complete || (u.nextConnectionAction && u.nextConnectionAction->isEnabled()));
+    u.connection->setEnabled(allSet || (u.nextConnectionAction && u.nextConnectionAction->isEnabled()));
 }
 
 bool SanctuaryHome::canPlayMinecraft() const

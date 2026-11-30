@@ -235,3 +235,9 @@ de joueurs en ligne à droite.
 
 La Gazette ouvre automatiquement son article le plus récent et charge sa
 photo. Les mises à jour du même article conservent son état ouvert ou fermé.
+
+## Version 0.2.9
+
+Le launcher compare le manifeste Packwiz stable à l’empreinte du pack
+installé au démarrage et toutes les cinq minutes. Le bouton signale
+une mise à jour et la lance au clic. Il indique la version dans son infobulle.

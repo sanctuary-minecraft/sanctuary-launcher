@@ -46,6 +46,20 @@ private slots:
         write(dir.filePath("packwiz.json"),QJsonDocument(cache).toJson());
         QVERIFY(!SanctuaryPack::verifyManagedFiles(dir.path(),expected,&error));
     }
+    void stableManifestDetectsUpdatesByContent()
+    {
+        const QByteArray installed = "name = \"Sanctuary\"\nversion = \"beta.393\"\n";
+        const QByteArray updated = "name = \"Sanctuary\"\nversion = \"beta.394\"\n";
+        const auto checksum = QCryptographicHash::hash(installed, QCryptographicHash::Sha256).toHex();
+        const QUrl immutable("https://sanctuary-minecraft.net/distribution/packwiz/channels/" + QString(40, 'a') + "/pack.toml");
+        QCOMPARE(SanctuaryPack::availableUpdate(installed, immutable, checksum).value_or("invalid"), QString());
+        QCOMPARE(SanctuaryPack::availableUpdate(updated, immutable, checksum).value_or("invalid"), QString("beta.394"));
+        QCOMPARE(SanctuaryPack::availableUpdate(installed + "# changed manifest\n", immutable, checksum).value_or("invalid"),
+                 QString("beta.393"));
+        QVERIFY(!SanctuaryPack::availableUpdate(updated, immutable, {}));
+        QVERIFY(!SanctuaryPack::availableUpdate("invalid", immutable, checksum));
+        QVERIFY(!SanctuaryPack::availableUpdate(updated, QUrl("https://sanctuary-minecraft.net/pack.toml"), checksum));
+    }
     void missingSanctuaryEntryCannotBeDeclaredReady()
     {
         QTemporaryDir dir;

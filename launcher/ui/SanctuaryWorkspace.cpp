@@ -198,15 +198,19 @@ void SanctuaryWorkspace::applyAppearance()
         #sanctuaryWorkspace QPushButton[progress="complete"] { background: @greenPanel; color: @greenText; font-weight: 600; }
         #sanctuaryWorkspace QPushButton[progress="complete"]:hover { background: @navGreenHover; }
         #sanctuaryWorkspace QPushButton[navGroup="connection"] { text-align: left; border-radius: 7px; padding: 6px 12px; }
-        #sanctuaryWorkspace QPushButton[navGroup="connection"][progress="complete"] { text-align: center; }
+        #sanctuaryWorkspace QPushButton[navGroup="connection"][progress="complete"],
+        #sanctuaryWorkspace QPushButton[navGroup="connection"][progress="update"] { text-align: center; }
         #sanctuaryWorkspace QPushButton[navGroup="connection"]::menu-indicator { image: none; width: 0px; }
         #sanctuaryWorkspace QPushButton[progress="complete"] { border-color: @navGreenBorder; }
         #sanctuaryWorkspace QPushButton[progress="start"] { border-color: @navErrorBorder; }
-        #sanctuaryWorkspace QPushButton[progress="partial"] { border-color: @navPendingBorder; }
+        #sanctuaryWorkspace QPushButton[progress="partial"],
+        #sanctuaryWorkspace QPushButton[progress="update"] { border-color: @navPendingBorder; }
         #sanctuaryWorkspace QPushButton[progress="start"] { background: @errorPanel; color: @errorText; font-weight: 600; }
         #sanctuaryWorkspace QPushButton[progress="start"]:hover { background: @navErrorHover; }
-        #sanctuaryWorkspace QPushButton[progress="partial"] { background: @alertRow; color: @alertText; font-weight: 600; }
-        #sanctuaryWorkspace QPushButton[progress="partial"]:hover { background: @alertPanel; }
+        #sanctuaryWorkspace QPushButton[progress="partial"],
+        #sanctuaryWorkspace QPushButton[progress="update"] { background: @alertRow; color: @alertText; font-weight: 600; }
+        #sanctuaryWorkspace QPushButton[progress="partial"]:hover,
+        #sanctuaryWorkspace QPushButton[progress="update"]:hover { background: @alertPanel; }
         #sanctuaryWorkspace QPushButton[navGroup]:disabled { color: @disabledText; }
         #sanctuaryWorkspace QPushButton[navGroup="connection"]:focus { border-color: @link; }
         #sanctuaryWorkspace QLineEdit, #sanctuaryWorkspace QTextEdit, #sanctuaryWorkspace QPlainTextEdit, #sanctuaryWorkspace QComboBox, #sanctuaryWorkspace QSpinBox { border: 1px solid @border; border-radius: 4px; padding: 4px; background: @surface; color: @text; }
