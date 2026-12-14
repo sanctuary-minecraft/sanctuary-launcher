@@ -90,10 +90,12 @@ def github_assets(args, directory):
     args.macos = assets / ASSETS["macos-arm64"]
     for platform, field in [("windows-x64", "windows"), ("linux-x64", "linux")]:
         target = directory / ASSETS[platform]
+        # linuxdeploy's ZIP uses x86_64. Installed launchers request the linux-x64 URL.
+        member = "Sanctuary-Launcher-x86_64.AppImage" if platform == "linux-x64" else target.name
         with zipfile.ZipFile(assets / f"Sanctuary-Launcher-{platform}.zip") as archive:
-            if archive.namelist().count(target.name) != 1:
-                raise ValueError(f"Expected one {target.name} in the GitHub ZIP")
-            with archive.open(target.name) as source, target.open("wb") as output:
+            if archive.namelist().count(member) != 1:
+                raise ValueError(f"Expected one {member} in the GitHub ZIP")
+            with archive.open(member) as source, target.open("wb") as output:
                 shutil.copyfileobj(source, output)
         setattr(args, field, target)
 

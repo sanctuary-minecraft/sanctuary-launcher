@@ -106,6 +106,9 @@ vide et vérifier son commit et les empreintes des fichiers avec GitHub.
 Toujours préciser le dépôt pour éviter de sélectionner le dépôt amont Prism.
 Le mode GitHub vérifie les quatre SHA-256, extrait les deux exécutables de
 mise à jour et garde les ZIP d’origine pour la page de téléchargement.
+Pour la 0.18.0, utiliser le script de signature de `main` corrigé après le
+tag. Dans le ZIP Linux, `Sanctuary-Launcher-x86_64.AppImage` fournit les
+octets publiés sous `Sanctuary-Launcher-linux-x64.AppImage` pour les clients.
 
 ```sh
 gh release download "v${release_version}" --repo sanctuary-minecraft/sanctuary-launcher \

@@ -42,11 +42,12 @@ class LauncherUpdateTest(unittest.TestCase):
             args = argparse.Namespace(github_assets=directory)
             for platform, name in stage["ASSETS"].items():
                 with zipfile.ZipFile(directory / f"Sanctuary-Launcher-{platform}.zip", "w") as archive:
-                    archive.writestr(name, platform)
+                    archive.writestr(name.replace("linux-x64", "x86_64"), platform)
             (directory / "Sanctuary-Launcher-sources.tar.gz").write_bytes(b"sources")
             sums = directory / "SHA256SUMS"
             sums.write_text("".join(f'{stage["digest"](file)}  {file.name}\n' for file in directory.iterdir()))
             stage["github_assets"](args, directory)
+            self.assertEqual(args.linux.name, "Sanctuary-Launcher-linux-x64.AppImage")
             self.assertEqual(args.linux.read_bytes(), b"linux-x64")
             self.assertEqual(args.windows.read_bytes(), b"windows-x64")
             args.sources.write_bytes(b"changed")
