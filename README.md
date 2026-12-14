@@ -2,9 +2,19 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-La version **0.2.10** est distribuée pour Windows x64, macOS Apple Silicon et Linux x64.
+Version **0.18.0** pour Windows x64, macOS Apple Silicon et Linux x64.
 
 [Téléchargements Sanctuary](https://sanctuary-minecraft.net/telechargements) · [Sources publiques et releases GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher)
+
+## Pendant la partie
+
+Revenez au launcher avec Alt+Tab ou ⌘+Tab. **Carte** et **Wiki** restent
+accessibles dans la barre latérale dès le lancement du jeu. La carte en
+direct de la Beta demande une connexion Discord. Le wiki est public.
+Vous pouvez alterner entre ces pages et les journaux sans quitter la partie.
+Les modifications de l’instance, la synchronisation et un nouveau lancement
+attendent la fermeture du jeu. Si vous avez choisi de masquer le launcher
+au démarrage du jeu, désactivez cette option pour le garder à l’écran.
 
 ## Interface actuelle
 
@@ -137,7 +147,9 @@ du personnage sont confirmés par les journaux client/serveur et par Koka.
 Le client utilise réellement Vulkan / MoltenVK. La [recette](docs/implementation/play-server-20261113.md)
 distingue ces contrôles d’une validation graphique ou audio complète.
 
-Un push ne publie aucun binaire et ne déclenche pas Sanctuary Update.
+Pour préparer la [prochaine version avec Sanctuary Update](docs/distribution.md#sanctuary-update),
+utiliser `python3 scripts/launcher_version.py --remote`. Un push de branche
+ne publie aucun binaire. Le tag de livraison déclenche les builds GitHub.
 
 ## Origine et distribution
 
@@ -151,6 +163,6 @@ Les métadonnées Minecraft et traductions publiques restent utilisées.
 
 L'[application Microsoft Sanctuary](docs/microsoft.md) accède aux services
 Minecraft dans la recette du 13 novembre ; aucune réponse formelle à la demande
-AppID n’a été consultée. La distribution autonome sera préparée avant livraison aux joueurs.
-Les dépôts restent privés. Les anciennes fondations Release restent sous
+AppID n’a été consultée. Le dépôt du launcher est public.
+Les anciennes fondations Release restent sous
 `archive/release-foundation-20261108`.

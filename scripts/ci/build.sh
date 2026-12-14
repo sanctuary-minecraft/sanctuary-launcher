@@ -27,6 +27,7 @@ fetch() {
 }
 
 options=(
+    "-DLauncher_RELEASE_VERSION=$version"
     -DCMAKE_BUILD_TYPE=Release
     -DENABLE_LTO=OFF
     -DBUILD_TESTING=ON

@@ -7,6 +7,7 @@ sanctuary_brew_prefix=$(brew --prefix)
 sanctuary_archive_prefix=$(brew --prefix libarchive)
 
 cmake -S "$sanctuary_source_dir" -B "$sanctuary_source_dir/build/native" -G Ninja \
+  -ULauncher_RELEASE_VERSION \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_PREFIX_PATH="$sanctuary_brew_prefix;$sanctuary_archive_prefix" \
   -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 \

@@ -5,13 +5,39 @@ est le point d'installation initial. Les exports sont préparés dans des dossie
 de build ignorés. Chaque version distribuée doit avoir son archive de sources
 correspondantes, avec les sous-modules épinglés et les fichiers de build.
 
+## Sanctuary Update
+
+Le launcher suit son propre compteur **0.N.0**, indépendant de la version du
+pack. Les archives de distribution contiennent 17 versions jusqu’à la 0.2.10.
+La liste dans [launcher_version.py](../scripts/launcher_version.py) inclut
+les premières versions antérieures aux releases GitHub et exclut les builds
+annulés. La première version du compteur est **0.18.0**, puis **0.19.0**.
+Les anciens tags et dossiers restent en place.
+
+Depuis le dépôt du launcher, consulter les tags locaux, les tags de
+`origin` et le résumé du canal stable. Le premier appel est en lecture seule.
+
+```sh
+python3 scripts/launcher_version.py --remote
+python3 scripts/launcher_version.py --remote --prepare
+python3 scripts/test_launcher_update.py
+python3 scripts/launcher_version.py --remote --check
+```
+
+Préparer une version quand le launcher change. Une seconde préparation avant
+le tag garde le même numéro. En cas d’écart entre le canal et le dernier tag,
+examiner la livraison en cours et reprendre l’étape manquante. Les builds
+locaux et la CI relisent la version de CMake même si le dossier de build
+contient un ancien cache. Contrôler le binaire et CTest avant de créer le tag.
+Une livraison du launcher seul laisse le pack, le serveur et Prism en place.
+
 ## Distribution GitHub
 
 Le [dépôt public du launcher](https://github.com/sanctuary-minecraft/sanctuary-launcher)
 contient les sources de la distribution et les builds GitHub Actions.
 Pour publier une version GitHub, mettre à jour `Launcher_RELEASE_VERSION`
 dans `CMakeLists.txt`, puis pousser un nouveau tag `vMAJEUR.MINEUR.CORRECTIF`
-sur le commit à livrer, par exemple `v0.1.7` pour la version `0.1.7`.
+sur le commit à livrer, par exemple `v0.18.0` pour la version `0.18.0`.
 
 Le workflow **Build Sanctuary Launcher** vérifie que le tag correspond à la
 version du code. Il compile et teste Windows x64, macOS 26 sur Apple Silicon
@@ -75,7 +101,21 @@ réglages et instances du joueur sont dans le dossier de données utilisateur.
 
 Le poste de publication conserve la clé privée du canal stable. Seule sa
 clé publique entre dans les builds, sur le serveur web et dans les sources.
-Sur le poste de signature, préparer les fichiers avec OpenSSL 3.
+Après réussite des trois builds du tag, récupérer la release dans un dossier
+vide et vérifier son commit et les empreintes des fichiers avec GitHub.
+Toujours préciser le dépôt pour éviter de sélectionner le dépôt amont Prism.
+Le mode GitHub vérifie les quatre SHA-256, extrait les deux exécutables de
+mise à jour et garde les ZIP d’origine pour la page de téléchargement.
+
+```sh
+gh release download "v${release_version}" --repo sanctuary-minecraft/sanctuary-launcher \
+  --dir "${release_assets}" --pattern 'Sanctuary-Launcher-*' --pattern SHA256SUMS
+python3 scripts/stage-launcher-release.py --version "${release_version}" \
+  --github-assets "${release_assets}" --key "${launcher_signing_key}" \
+  --openssl "${openssl3}" --output "${release_stage}"
+```
+
+Pour des exports individuels, utiliser la commande suivante avec OpenSSL 3.
 
 ```sh
 python3 scripts/stage-launcher-release.py --version "${release_version}" \
@@ -245,3 +285,11 @@ une mise à jour et la lance au clic. Il indique la version dans son infobulle.
 ## Version 0.2.10
 
 Le bouton vert alterne entre « tout est bon ? » et « Vous êtes connecté ! ».
+
+## Version 0.18.0
+
+Pendant le lancement et la partie, la carte de la Beta et le wiki restent
+utilisables dans le launcher. La carte conserve le contrôle de session.
+Le test Qt ouvre la carte sans session et utilise une page de test pour le
+wiki. Il vérifie la navigation au clic et au clavier, le verrou des mods et
+le retour à l’édition après la partie.

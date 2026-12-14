@@ -1064,7 +1064,8 @@ void SanctuaryHome::refresh()
         }
     }
     if (m_gameBusy) {
-        u.help->setText(text("Le jeu est en cours de lancement ou ouvert. Les journaux restent disponibles.", "The game is starting or running. Game logs remain available."));
+        u.help->setText(text("Pendant la partie, ouvrez la carte, le wiki ou les journaux dans la barre latérale.",
+                             "While playing, open the map, wiki or game logs from the sidebar."));
         u.play->setToolTip(u.help->text());
     }
     if (m_gameBusy) u.rows[4].action->setEnabled(false);

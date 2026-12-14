@@ -355,7 +355,7 @@ BasePage* SanctuaryWorkspace::getPage(QString id)
 bool SanctuaryWorkspace::selectPage(QString id)
 {
     auto* next = getPage(id);
-    if (!next || !next->shouldDisplay()) return false;
+    if (!next || !next->shouldDisplay() || !m_navigation.value(id)->isEnabled()) return false;
     if (m_current == next) return true;
     if (m_current && m_current != next) {
         if (!m_current->apply()) {
@@ -422,7 +422,8 @@ void SanctuaryWorkspace::setGameBusy(bool synchronizing, bool running)
     m_save->setEnabled(!synchronizing && !running);
     for (auto* page : m_pages) {
         if (page->id() != "home" && page->id() != "news" && page->id() != "setup") {
-            const bool readOnly = QStringList{"console", "logs", "screenshots"}.contains(page->id());
+            // The embedded site pages do not edit the running instance.
+            const bool readOnly = QStringList{"map", "wiki", "console", "logs", "screenshots"}.contains(page->id());
             const bool enabled = !synchronizing && (!running || readOnly);
             dynamic_cast<QWidget*>(page)->setEnabled(enabled);
             m_navigation.value(page->id())->setEnabled(enabled);

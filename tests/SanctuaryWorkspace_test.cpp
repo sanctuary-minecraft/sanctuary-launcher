@@ -13,6 +13,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QTimer>
+#include "SanctuarySession.h"
 #include "ui/SanctuaryAppearance.h"
 #include "ui/SanctuaryWorkspace.h"
 #include "ui/SanctuaryFeed.h"
@@ -204,6 +205,44 @@ private slots:
         QVERIFY(table.contains("Published summary"));
         QVERIFY(!table.contains("downloads"));
         QVERIFY(!table.contains("login"));
+    }
+    void mapAndWikiStayInteractiveDuringPlay()
+    {
+        FaceProvider network;
+        SanctuarySession session(&network);
+        SanctuaryWorkspace workspace;
+        auto* map = new SanctuarySitePage(SanctuarySitePage::Section::Map, &session);
+        auto* wiki = new SamplePage("wiki"); // Keep this test offline.
+        auto* mods = new SamplePage("mods");
+        workspace.setPages({new SamplePage("console"), map, wiki, mods});
+        workspace.resize(1120, 760);
+        workspace.show();
+        auto* mapNav = workspace.findChild<QPushButton*>("nav-map");
+        auto* wikiNav = workspace.findChild<QPushButton*>("nav-wiki");
+
+        workspace.setGameBusy(false, true);
+        QVERIFY(mapNav->isEnabled());
+        QVERIFY(wikiNav->isEnabled());
+        QTest::mouseClick(mapNav, Qt::LeftButton);
+        QCOMPARE(workspace.selectedPage(), static_cast<BasePage*>(map));
+        QVERIFY(map->isVisible() && map->isEnabled());
+        QCOMPARE(workspace.currentTitle(), QString("Carte"));
+        QVERIFY(map->findChild<QLabel*>()->text().contains("Discord"));
+        QVERIFY(network.requests.isEmpty());
+
+        QTest::keyClick(wikiNav, Qt::Key_Space);
+        QCOMPARE(workspace.selectedPage(), static_cast<BasePage*>(wiki));
+        QVERIFY(wiki->isVisible() && wiki->isEnabled());
+        QVERIFY(!workspace.selectPage("mods"));
+        QVERIFY(!workspace.findChild<QPushButton*>("workspaceSave")->isEnabled());
+        workspace.setGameBusy(false, true);
+        QCOMPARE(wiki->opens, 1);
+        workspace.setFrench(false);
+        QTest::mouseClick(mapNav, Qt::LeftButton);
+        QCOMPARE(workspace.currentTitle(), QString("Map"));
+        workspace.setGameBusy(false, false);
+        QCOMPARE(workspace.selectedPage(), static_cast<BasePage*>(map));
+        QVERIFY(workspace.selectPage("mods"));
     }
     void gameLogsRemainAccessibleWhileGameEditsAndSynchronizationAreLocked()
     {

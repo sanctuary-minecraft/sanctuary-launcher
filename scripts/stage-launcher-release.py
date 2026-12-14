@@ -74,6 +74,30 @@ def appcast(version, platform, file, signature, destination):
     XML.ElementTree(feed).write(destination, encoding="utf-8", xml_declaration=True)
 
 
+def github_assets(args, directory):
+    """Keep the original CI ZIPs. Only extract the two update payloads we need."""
+    assets = args.github_assets
+    names = {f"Sanctuary-Launcher-{platform}.zip" for platform in ASSETS}
+    names.add("Sanctuary-Launcher-sources.tar.gz")
+    for line in (assets / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        checksum, name = line.split()
+        if name not in names or digest(assets / name) != checksum:
+            raise ValueError(f"Unexpected or corrupt GitHub asset: {name}")
+        names.remove(name)
+    if names:
+        raise ValueError(f"Missing GitHub checksums: {sorted(names)}")
+    args.sources = assets / "Sanctuary-Launcher-sources.tar.gz"
+    args.macos = assets / ASSETS["macos-arm64"]
+    for platform, field in [("windows-x64", "windows"), ("linux-x64", "linux")]:
+        target = directory / ASSETS[platform]
+        with zipfile.ZipFile(assets / f"Sanctuary-Launcher-{platform}.zip") as archive:
+            if archive.namelist().count(target.name) != 1:
+                raise ValueError(f"Expected one {target.name} in the GitHub ZIP")
+            with archive.open(target.name) as source, target.open("wb") as output:
+                shutil.copyfileobj(source, output)
+        setattr(args, field, target)
+
+
 def stage(args):
     if not re.fullmatch(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)", args.version):
         raise ValueError("Expected a release version such as 0.1.0")
@@ -124,7 +148,9 @@ def stage(args):
             else:
                 appcast(args.version, platform, payload, sign(args.openssl, args.key, payload), channel / f"{platform}.xml")
 
-            if platform == "macos-arm64":
+            if args.github_assets:
+                shutil.copyfile(args.github_assets / install_zip.name, install_zip)
+            elif platform == "macos-arm64":
                 shutil.copyfile(payload, install_zip)
             else:
                 with zipfile.ZipFile(install_zip, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -142,11 +168,23 @@ def stage(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", required=True)
-    for name in ["macos", "linux", "windows", "sources", "key", "output"]:
-        parser.add_argument(f"--{name}", required=True, type=Path)
+    parser.add_argument("--github-assets", type=Path, help="Directory containing the four release archives and SHA256SUMS")
+    inputs = ["macos", "linux", "windows", "sources"]
+    for name in inputs + ["key", "output"]:
+        parser.add_argument(f"--{name}", required=name not in inputs, type=Path)
     parser.add_argument("--openssl", default="openssl")
     args = parser.parse_args()
-    stage(args)
+    supplied = [name for name in inputs if getattr(args, name)]
+    if args.github_assets:
+        if supplied:
+            parser.error("Use --github-assets alone or supply all four individual archives")
+        with tempfile.TemporaryDirectory() as directory:
+            github_assets(args, Path(directory))
+            stage(args)
+    elif len(supplied) == len(inputs):
+        stage(args)
+    else:
+        parser.error("Provide --github-assets or --macos, --linux, --windows and --sources")
 
 
 if __name__ == "__main__":
