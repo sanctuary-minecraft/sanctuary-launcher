@@ -296,3 +296,24 @@ utilisables dans le launcher. La carte conserve le contrôle de session.
 Le test Qt ouvre la carte sans session et utilise une page de test pour le
 wiki. Il vérifie la navigation au clic et au clavier, le verrou des mods et
 le retour à l’édition après la partie.
+
+## Version 0.19.0 du 20 décembre 2026
+
+La [garde-robe](garde-robe.md) permet de porter un PNG dès sa sélection,
+de le prévisualiser avant envoi et de retrouver ses favoris et son historique.
+
+La [release GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher/releases/tag/v0.19.0)
+correspond au commit `8f69a0a4771ddf655d09887ed6b70814e7dad029`. La première
+tentative a échoué avant publication. Son tag est conservé sous
+`archive/launcher-0.19.0-failed-50682824291`.
+
+Les [26 suites CTest](https://github.com/sanctuary-minecraft/sanctuary-launcher/actions/runs/50685319846)
+ont réussi sur Windows x64, Linux x64 et macOS Apple Silicon. Les empreintes
+des quatre archives, les sept signatures Ed25519 et les onze fichiers de
+distribution ont été vérifiés. Le ZIP macOS passe `codesign --verify --deep
+--strict` et démarre sur un profil temporaire. Aucun essai d’installation
+sur Windows ou Linux ni de changement de skin sur un compte réel.
+
+Au contrôle du 20 décembre, le site en français et en anglais, les trois
+flux de mise à jour et l’application macOS installée indiquaient encore
+la 0.18.0. La mise en ligne du canal 0.19.0 reste à confirmer.

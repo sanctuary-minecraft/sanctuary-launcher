@@ -66,4 +66,10 @@ module Qt hors écran. La capture de la fenêtre de test à 1 000 × 680 montre
 le profil fictif et les six skins générés par la suite. Les trois tests du
 compteur de versions passent également. Le sélecteur Qt a été testé en
 annulation, en import local et en envoi direct. Les échanges avec Minecraft
-sont simulés. Aucun essai en jeu, sur Windows ou sur Linux pour cette version.
+sont simulés. Aucun essai en jeu ni changement de skin sur un compte réel.
+
+Les [tests de la version publiée sur GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher/actions/runs/50685319846)
+ont réussi sur les trois plateformes après correction du transfert de focus
+au clic sur une étoile et du retour à la ligne du texte sous le profil.
+La suite vérifie que le bouton de favori garde le focus et que la fenêtre
+reste dans les 1 000 pixels de largeur prévus.

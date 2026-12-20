@@ -2,8 +2,10 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-Version **0.19.0 en développement**. La version distribuée reste la 0.18.0
-pour Windows x64, macOS Apple Silicon et Linux x64.
+La [version 0.19.0 sur GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher/releases/tag/v0.19.0)
+est disponible pour Windows x64, macOS Apple Silicon et Linux x64.
+Le [canal stable de Sanctuary Update](https://sanctuary-minecraft.net/launcher-updates/stable/summary.json)
+indique la version proposée aux installations existantes.
 
 [Téléchargements Sanctuary](https://sanctuary-minecraft.net/telechargements) · [Sources publiques et releases GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher)
 
