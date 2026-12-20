@@ -351,13 +351,17 @@ private slots:
             ++number;
         }
         wardrobe.setFavorite(0, true);
-        QTest::mouseClick(page->findChild<QToolButton*>("favorite-1"), Qt::LeftButton);
+        auto* favorite = page->findChild<QToolButton*>("favorite-1");
+        QVERIFY(favorite);
+        favorite->setFocus();
+        QTest::mouseClick(favorite, Qt::LeftButton);
         QVERIFY(wardrobe.entries()[1].favorite);
+        QCOMPARE(workspace.focusWidget(), page->findChild<QToolButton*>("favorite-1"));
         QTest::mouseClick(button("skin-1"), Qt::LeftButton);
         QCOMPARE(page->findChild<QLabel*>("wardrobeName")->text(), QString("Marin"));
         QVERIFY(button("wardrobeWear")->isEnabled());
         QCoreApplication::processEvents();
-        QVERIFY(workspace.width() <= 1000);
+        QVERIFY2(workspace.width() <= 1000, qPrintable(QString("Workspace width: %1").arg(workspace.width())));
         QVERIFY(button("skin-3")->geometry().bottom() > button("skin-0")->geometry().bottom());
         if (qEnvironmentVariableIsSet("SANCTUARY_WARDROBE_CAPTURE"))
             QVERIFY(workspace.grab().save(qEnvironmentVariable("SANCTUARY_WARDROBE_CAPTURE")));

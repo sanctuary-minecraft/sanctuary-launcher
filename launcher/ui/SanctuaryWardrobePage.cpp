@@ -188,6 +188,7 @@ SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* pa
     m_profile = label("wardrobeProfile");
     m_profile->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
     m_scope = label("wardrobeScope");
+    m_scope->setWordWrap(true);
     profile->addWidget(m_profile);
     profile->addWidget(m_scope);
     header->addLayout(profile, 1);
@@ -513,9 +514,21 @@ void SanctuaryWardrobePage::rebuildCollection()
     }
     grid->setRowStretch(grid->rowCount(), 1);
     const int scroll = m_scroll->verticalScrollBar()->value();
-    if (auto* previous = m_scroll->takeWidget()) previous->deleteLater();
+    QAbstractButton* restoreFocus = nullptr;
+    if (auto* previous = m_scroll->widget()) {
+        // takeWidget() detaches the viewport contents before Qt moves focus.
+        // On Windows, moving it then can scroll to a child of a null widget.
+        auto* focused = window()->focusWidget();
+        if (focused && previous->isAncestorOf(focused)) {
+            restoreFocus = content->findChild<QAbstractButton*>(focused->objectName());
+            m_tabs[m_tab]->setFocus(Qt::OtherFocusReason);
+        }
+        previous->hide();
+        m_scroll->takeWidget()->deleteLater();
+    }
     m_scroll->setWidget(content);
     m_scroll->verticalScrollBar()->setValue(scroll);
+    if (restoreFocus && restoreFocus->isEnabled()) restoreFocus->setFocus(Qt::OtherFocusReason);
 }
 
 void SanctuaryWardrobePage::applyAppearance()
