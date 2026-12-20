@@ -92,7 +92,7 @@ private:
 
 static QString navigationGroup(const QString& page)
 {
-    if (page == "home" || page == "news" || page == "map" || page == "wiki") return QStringLiteral("community");
+    if (page == "home" || page == "wardrobe" || page == "news" || page == "map" || page == "wiki") return QStringLiteral("community");
     return QStringLiteral("game");
 }
 
@@ -230,7 +230,7 @@ SanctuaryWorkspace::~SanctuaryWorkspace()
 QString SanctuaryWorkspace::name(BasePage* page) const
 {
     const QHash<QString, QPair<QString, QString>> names{
-        {"home", {"Jouer", "Play"}}, {"news", {"Actualités", "News"}},
+        {"home", {"Jouer", "Play"}}, {"wardrobe", {"Garde-robe", "Wardrobe"}}, {"news", {"Actualités", "News"}},
         {"console", {"Journaux du jeu", "Game logs"}}, {"version", {"Versions", "Versions"}},
         {"mods", {"Mods", "Mods"}}, {"resourcepacks", {"Packs de ressources", "Resource packs"}},
         {"shaderpacks", {"Packs de shaders", "Shader packs"}}, {"screenshots", {"Captures d'écran", "Screenshots"}},
@@ -342,7 +342,7 @@ void SanctuaryWorkspace::updateToolbar()
     const bool contentTitle = id == "home" || id == "setup";
     m_title->setVisible(m_ownHeader && !contentTitle);
     m_home->setVisible(m_global || !getPage("home"));
-    m_save->setVisible(!contentTitle && id != "news" && id != "map" && id != "wiki");
+    m_save->setVisible(!contentTitle && id != "wardrobe" && id != "news" && id != "map" && id != "wiki");
     m_toolbar->setVisible(!contentTitle && (!m_title->isHidden() || !m_home->isHidden() || !m_save->isHidden()));
 }
 
@@ -421,7 +421,7 @@ void SanctuaryWorkspace::setGameBusy(bool synchronizing, bool running)
 {
     m_save->setEnabled(!synchronizing && !running);
     for (auto* page : m_pages) {
-        if (page->id() != "home" && page->id() != "news" && page->id() != "setup") {
+        if (page->id() != "home" && page->id() != "news" && page->id() != "setup" && page->id() != "wardrobe") {
             // The embedded site pages do not edit the running instance.
             const bool readOnly = QStringList{"map", "wiki", "console", "logs", "screenshots"}.contains(page->id());
             const bool enabled = !synchronizing && (!running || readOnly);

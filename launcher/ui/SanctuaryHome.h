@@ -38,7 +38,7 @@ public:
     void setDiscordSession(SanctuarySession* session);
     void setDiscordState(bool connected, bool busy, const QJsonObject& profile, const QString& message);
     void setMicrosoftSignInState(MicrosoftSignIn mode, bool verified, const QString& profile = {}, const QString& message = {});
-    void setGameBusy(bool busy);
+    void setGameBusy(bool busy, bool uploadingSkin = false);
     void setJoinOnPlay(bool join);
     bool canPlayMinecraft() const;
     bool canLaunchGame() const;
@@ -95,6 +95,7 @@ private:
     bool m_microsoftVerified = false;
     bool m_setupComplete = false;
     bool m_gameBusy = false;
+    bool m_uploadingSkin = false;
     bool m_joinOnPlay = false;
     QString m_microsoftProfile, m_microsoftMessage;
     void buildUi();

@@ -2,9 +2,30 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-Version **0.18.0** pour Windows x64, macOS Apple Silicon et Linux x64.
+Version **0.19.0 en développement**. La version distribuée reste la 0.18.0
+pour Windows x64, macOS Apple Silicon et Linux x64.
 
 [Téléchargements Sanctuary](https://sanctuary-minecraft.net/telechargements) · [Sources publiques et releases GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher)
+
+## Garde-robe
+
+Sous **Jouer**, ouvrez **Garde-robe** avec votre compte Minecraft Java.
+Le nom du profil apparaît à côté du visage du skin porté. Un changement de
+skin s’applique à ce profil sur tous les serveurs.
+
+- **Choisir et porter un PNG…** ouvre le sélecteur de fichiers. Dès que vous
+  validez le fichier, le launcher le conserve et l’envoie à Minecraft.
+- **Importer…** ajoute un skin à la collection pour l’essayer. Vérifiez
+  son apparence de face et de dos, puis cliquez sur **Porter ce skin**.
+- L’étoile ajoute ou retire un favori. **Historique** classe les skins déjà
+  portés par dernière utilisation. Un clic sur une tenue affiche son aperçu.
+
+Le modèle est déduit des pixels du PNG. Vous pouvez choisir les bras classiques
+ou fins avant l’import. Les PNG de 64 × 32 pixels utilisent les bras classiques.
+Les PNG de 64 × 64 pixels acceptent les deux modèles. Taille maximale de 512 Ko.
+La collection reste sur ce poste, séparée par profil, hors du dossier du jeu.
+L’historique commence avec le skin du profil lors de la première connexion.
+[Fonctionnement et contrôles](docs/garde-robe.md).
 
 ## Pendant la partie
 
@@ -51,11 +72,11 @@ Au démarrage et toutes les cinq minutes, le launcher compare le pack installé
 au canal Packwiz stable. Si le contenu a changé, le bouton affiche « Mise à
 jour disponible ». Un clic lance la synchronisation.
 
-La barre latérale regroupe **Jouer**, **Actualités**, **Carte** et **Wiki**,
+La barre latérale regroupe **Jouer**, **Garde-robe**, **Actualités**, **Carte** et **Wiki**,
 puis les outils de l’instance dans un cadre séparé. Des icônes monochromes
 accompagnent les libellés. **Jouer** garde un style neutre au repos.
 Quand la configuration est terminée, son fond parcourt les couleurs de
-l’arc-en-ciel au survol. Les trois autres pages du groupe prennent un accent
+l’arc-en-ciel au survol. Les autres pages du groupe prennent un accent
 bleu au survol.
 Les outils sont neutres au repos et prennent un accent violet.
 
@@ -138,8 +159,9 @@ Le bouton Run de Codex utilise ce script. Les données de test restent dans
 avant de reconstruire lorsqu'une mise à jour ou une édition est en cours.
 Le script relance uniquement ce profil de développement.
 
-Les **25 suites CTest** passent. La navigation et l'installation ont également
-été exercées dans la fenêtre native. Le bundle `build/native/sanctuary-launcher.app`
+Les **26 suites CTest** passent sur macOS Apple Silicon pour cette version
+de développement. La garde-robe a été vérifiée avec des profils fictifs et
+des réponses Minecraft simulées. Le bundle `build/native/sanctuary-launcher.app`
 dépend de Homebrew, cible macOS 26 et n'est ni signé ni notarisé.
 Windows, Linux et les réglages graphiques/audio complets restent à valider.
 Le **13 novembre**, lancement en ligne, arrivée directe sur la Beta et présence

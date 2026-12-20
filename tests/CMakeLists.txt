@@ -1,5 +1,8 @@
 project(tests)
 
+ecm_add_test(SanctuaryWardrobe_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
+    TEST_NAME SanctuaryWardrobe)
+
 ecm_add_test(SanctuarySession_test.cpp LINK_LIBRARIES Launcher_logic Qt${QT_VERSION_MAJOR}::Test
     TEST_NAME SanctuarySession)
 

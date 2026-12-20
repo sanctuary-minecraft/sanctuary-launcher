@@ -20,6 +20,8 @@
 
 #include "net/NetRequest.h"
 
+class QHttpMultiPart;
+
 class SkinUpload : public Net::NetRequest {
     Q_OBJECT
    public:
@@ -30,6 +32,8 @@ class SkinUpload : public Net::NetRequest {
     virtual ~SkinUpload() = default;
 
     static SkinUpload::Ptr make(QString token, QString path, QString variant);
+    static QUrl endpoint();
+    static QHttpMultiPart* form(const QByteArray& png, const QString& variant, QObject* parent);
 
    protected:
     virtual QNetworkReply* getReply(QNetworkRequest&) override;

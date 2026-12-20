@@ -227,9 +227,10 @@ void SanctuaryHome::setMicrosoftSignInState(MicrosoftSignIn mode, bool verified,
     refresh();
 }
 
-void SanctuaryHome::setGameBusy(bool busy)
+void SanctuaryHome::setGameBusy(bool busy, bool uploadingSkin)
 {
     m_gameBusy = busy;
+    m_uploadingSkin = uploadingSkin;
     refresh();
 }
 
@@ -359,7 +360,7 @@ void SanctuaryHome::refreshConnectionButton(int step, bool started, bool complet
 bool SanctuaryHome::canPlayMinecraft() const
 {
     return (!m_ui->connection || m_setupComplete)
-        && m_microsoftVerified && m_instanceReady && m_realPack && m_packVerified && !m_packBusy && !m_gameBusy;
+        && m_microsoftVerified && m_instanceReady && m_realPack && m_packVerified && !m_packBusy && !m_gameBusy && !m_uploadingSkin;
 }
 
 bool SanctuaryHome::canLaunchGame() const
@@ -1063,7 +1064,12 @@ void SanctuaryHome::refresh()
             u.play->setToolTip(u.help->text());
         }
     }
-    if (m_gameBusy) {
+    if (m_uploadingSkin) {
+        u.play->setText(text("Envoi du skin…", "Uploading skin…"));
+        u.play->setEnabled(false);
+        u.help->setText(text("Attendez la confirmation de Minecraft avant de jouer.", "Wait for Minecraft to confirm the skin before playing."));
+        u.play->setToolTip(u.help->text());
+    } else if (m_gameBusy) {
         u.help->setText(text("Pendant la partie, ouvrez la carte, le wiki ou les journaux dans la barre latérale.",
                              "While playing, open the map, wiki or game logs from the sidebar."));
         u.play->setToolTip(u.help->text());

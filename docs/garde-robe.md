@@ -1,0 +1,69 @@
+# Garde-robe du launcher 0.19.0
+
+Dans la barre latérale, ouvrez **Garde-robe** sous **Jouer**. Vérifiez le
+pseudo affiché avant de choisir un PNG. Le bouton **Choisir et porter un PNG…**
+envoie le fichier choisi dès la validation du sélecteur. Annuler le sélecteur
+ne change rien. Pour voir la tenue d’abord, utilisez **Importer…**.
+Le bouton **Porter ce skin** valide ensuite le choix. Le même bouton sert à
+remettre un skin depuis **Favoris** ou **Historique**. Sélectionner une
+vignette, retourner le personnage ou toucher une étoile reste une action locale.
+
+## Collection et historique
+
+- Les images sont des copies PNG intégrées à `wardrobe/<uuid>.json` sous le
+  dossier de données du launcher. Chaque profil Java a son fichier. La copie
+  ne dépend plus de l’emplacement d’origine. Les écritures sont atomiques.
+- Le launcher lit le skin du compte Microsoft vérifié et le conserve avant
+  un premier changement. Un changement observé lors d’une actualisation du
+  compte entre aussi dans l’historique. Les tenues non observées avant
+  l’installation peuvent être ajoutées avec leurs PNG.
+- L’historique contient une ligne par apparence et modèle de bras, triée par
+  dernière utilisation. L’étoile et le nom restent associés au skin quand il
+  est remis. La seule consultation ne change pas la date.
+- Un PNG mesure 64 × 64 ou 64 × 32 pixels et pèse au maximum 512 Ko.
+  La détection des bras fins utilise la transparence des colonnes inutilisées
+  des bras du modèle moderne. Si elle ne convient pas, choisir le modèle avant
+  d’importer. Les anciens skins sont affichés avec les bras classiques.
+- Une collection illisible est préservée. La taille maximale du fichier de
+  collection est de 16 Mio. En cas d’échec de sauvegarde avant envoi, le
+  launcher interrompt l’opération.
+
+## Profil Java
+
+L’envoi utilise la session Minecraft déjà vérifiée par le launcher. Le
+formulaire multipart de Prism envoie le PNG réencodé et le modèle à Minecraft
+Services. Aucune requête au site Sanctuary et aucun changement de cape ne sont
+nécessaires. La garde-robe ne conserve aucun jeton. L’envoi est désactivé
+pendant la partie. Les aperçus et les favoris restent disponibles.
+
+Le launcher attend le profil correspondant au compte actif et le modèle
+demandé. Si la réponse de succès est vide, il relit le profil sans rejouer
+l’envoi. En cas de refus, de limitation ou de réponse non confirmée, le PNG
+reste disponible dans la collection. Une erreur réseau après un envoi peut
+laisser le résultat incertain. Actualiser le compte avant de recommencer.
+
+## Vérification locale
+
+La suite `SanctuaryWardrobe` emploie des PNG synthétiques, des profils
+fictifs et un gestionnaire réseau simulé. Elle contrôle notamment le
+changement de compte, la persistance, la séparation entre essai et envoi,
+les refus, l’ordre de l’historique et l’interface française et anglaise.
+
+```sh
+cmake --build build/native --target SanctuaryLauncher SanctuaryWardrobe
+QT_QPA_PLATFORM=offscreen ctest --test-dir build/native -R '^SanctuaryWardrobe$' --output-on-failure
+```
+
+La validation sur un compte de jeu nécessite un changement réel du profil
+Java. Vérifier alors le skin porté après reconnexion et sa visibilité au
+prochain lancement. Un test avec réponses simulées ne valide pas cet échange.
+
+### Contrôles du 20 décembre 2026
+
+Compilation locale du launcher 0.19.0 en Release sur macOS Apple Silicon.
+Les 26 suites CTest ont réussi par groupes de trois au maximum avec le
+module Qt hors écran. La capture de la fenêtre de test à 1 000 × 680 montre
+le profil fictif et les six skins générés par la suite. Les trois tests du
+compteur de versions passent également. Le sélecteur Qt a été testé en
+annulation, en import local et en envoi direct. Les échanges avec Minecraft
+sont simulés. Aucun essai en jeu, sur Windows ou sur Linux pour cette version.

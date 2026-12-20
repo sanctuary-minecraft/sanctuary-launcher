@@ -127,6 +127,8 @@
 #include "KonamiCode.h"
 #include "SanctuaryHome.h"
 #include "SanctuaryWorkspace.h"
+#include "SanctuaryWardrobePage.h"
+#include "minecraft/skins/SkinWardrobe.h"
 #include "SanctuaryResidents.h"
 #include <QVBoxLayout>
 #include "SanctuaryMicrosoftDialog.h"
@@ -472,9 +474,13 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     m_sanctuaryHome->useWorkspaceTitle();
     m_sanctuaryWorkspace = new SanctuaryWorkspace(m_sanctuaryStack, /*ownHeader=*/false);
     m_sanctuaryNews = new SanctuaryNewsPage;
+    m_wardrobe = new SkinWardrobe(QDir(APPLICATION->dataRoot()).absoluteFilePath("wardrobe"), APPLICATION->network(), this);
+    m_wardrobePage = new SanctuaryWardrobePage(m_wardrobe);
+    connect(m_wardrobePage, &SanctuaryWardrobePage::connectRequested, this, &MainWindow::connectSanctuaryMicrosoft);
+    connect(m_wardrobe, &SkinWardrobe::busyChanged, this, &MainWindow::refreshSanctuaryHome);
     auto* discord = new SanctuarySession(APPLICATION->network(), this);
     m_sanctuaryWorkspace->setConnectionButton(m_sanctuaryHome->createConnectionButton());
-    m_sanctuaryWorkspace->setPages({m_sanctuaryHome, m_sanctuaryNews,
+    m_sanctuaryWorkspace->setPages({m_sanctuaryHome, m_wardrobePage, m_sanctuaryNews,
         new SanctuarySitePage(SanctuarySitePage::Section::Map, discord), new SanctuarySitePage(SanctuarySitePage::Section::Wiki, discord)});
     m_sanctuaryWorkspace->setPlayReady(m_sanctuaryHome->setupComplete());
     connect(m_sanctuaryHome, &SanctuaryHome::setupCompletionChanged, m_sanctuaryWorkspace, &SanctuaryWorkspace::setPlayReady);
@@ -555,7 +561,10 @@ void MainWindow::refreshSanctuaryHome()
         verifiedAccount ? verifiedAccount->profileName() : QString(), m_sanctuaryMicrosoftMessage);
     m_sanctuaryHome->setPackState(m_sanctuaryPack->verified(), m_sanctuaryPack->busy(),
         m_sanctuaryPack->version(), m_sanctuaryPack->message(), m_sanctuaryPack->progress(), m_sanctuaryPack->availableVersion());
-    m_sanctuaryHome->setGameBusy(!APPLICATION->updatesAreAllowed());
+    m_wardrobePage->setFrench(APPLICATION->settings()->get("Language").toString().startsWith("fr"));
+    m_wardrobe->setPlaying(!APPLICATION->updatesAreAllowed());
+    m_wardrobe->setAccount(verifiedAccount);
+    m_sanctuaryHome->setGameBusy(!APPLICATION->updatesAreAllowed(), m_wardrobe->busy());
     ensureSanctuaryPages();
     if (m_sanctuaryWorkspace) {
         m_sanctuaryWorkspace->setGameBusy(m_sanctuaryPack->busy(), !APPLICATION->updatesAreAllowed());
@@ -567,6 +576,7 @@ void MainWindow::refreshSanctuaryHome()
 
 void MainWindow::launchSanctuary(bool joinSanctuary)
 {
+    if (m_wardrobe->busy()) return;
     if (!m_sanctuaryWorkspace->saveAll() || (m_sanctuarySettings && !m_sanctuarySettings->saveAll())) return;
     refreshSanctuaryHome();
     if (joinSanctuary ? !m_sanctuaryHome->canLaunchGame() : !m_sanctuaryHome->canPlayMinecraft()) {

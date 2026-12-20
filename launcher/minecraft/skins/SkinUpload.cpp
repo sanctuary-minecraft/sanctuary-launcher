@@ -49,28 +49,38 @@ SkinUpload::SkinUpload(QString path, QString variant) : NetRequest(), m_path(pat
 
 QNetworkReply* SkinUpload::getReply(QNetworkRequest& request)
 {
-    QHttpMultiPart* multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType, this);
+    setStatus(tr("Uploading skin"));
+    return m_network->post(request, form(FS::read(m_path), m_variant, this));
+}
+
+QUrl SkinUpload::endpoint()
+{
+    return QUrl("https://api.minecraftservices.com/minecraft/profile/skins");
+}
+
+QHttpMultiPart* SkinUpload::form(const QByteArray& png, const QString& variant, QObject* parent)
+{
+    auto* multiPart = new QHttpMultiPart(QHttpMultiPart::FormDataType, parent);
 
     QHttpPart skin;
     skin.setHeader(QNetworkRequest::ContentTypeHeader, QVariant("image/png"));
     skin.setHeader(QNetworkRequest::ContentDispositionHeader, QVariant("form-data; name=\"file\"; filename=\"skin.png\""));
 
-    skin.setBody(FS::read(m_path));
+    skin.setBody(png);
 
     QHttpPart model;
     model.setHeader(QNetworkRequest::ContentDispositionHeader, QVariant("form-data; name=\"variant\""));
-    model.setBody(m_variant.toUtf8());
+    model.setBody(variant.toUtf8());
 
     multiPart->append(skin);
     multiPart->append(model);
-    setStatus(tr("Uploading skin"));
-    return m_network->post(request, multiPart);
+    return multiPart;
 }
 
 SkinUpload::Ptr SkinUpload::make(QString token, QString path, QString variant)
 {
     auto up = makeShared<SkinUpload>(path, variant);
-    up->m_url = QUrl("https://api.minecraftservices.com/minecraft/profile/skins");
+    up->m_url = endpoint();
     up->setObjectName(QString("BYTES:") + up->m_url.toString());
     up->m_sink.reset(new Net::DummySink());
     up->addHeaderProxy(std::make_unique<Net::RawHeaderProxy>(QList<Net::HeaderPair>{

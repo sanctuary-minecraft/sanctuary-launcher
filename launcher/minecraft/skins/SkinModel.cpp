@@ -48,7 +48,7 @@ static void doNotchTransparencyHack(QImage& image)
     setAlpha(image, { 32, 0, 32, 32 }, 0);
 }
 
-static QImage improveSkin(QImage skin)
+QImage SkinModel::improveSkin(QImage skin)
 {
     int height = skin.height();
     int width = skin.width();
@@ -108,7 +108,7 @@ static QImage improveSkin(QImage skin)
 
 static QImage getSkin(const QString path)
 {
-    return improveSkin(QImage(path));
+    return SkinModel::improveSkin(QImage(path));
 }
 
 static QImage generatePreviews(QImage texture, bool slim)

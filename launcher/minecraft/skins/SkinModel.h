@@ -39,6 +39,7 @@ class SkinModel {
     QImage getPreview() const { return m_preview; }
     QString getCapeId() const { return m_capeId; }
     Model getModel() const { return m_model; }
+    static QImage improveSkin(QImage skin);
     QString getURL() const { return m_url; }
 
     bool rename(QString newName);

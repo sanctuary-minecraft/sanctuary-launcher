@@ -384,6 +384,8 @@ set(MINECRAFT_SOURCES
     minecraft/skins/SkinModel.h
     minecraft/skins/SkinList.cpp
     minecraft/skins/SkinList.h
+    minecraft/skins/SkinWardrobe.cpp
+    minecraft/skins/SkinWardrobe.h
 
     minecraft/Agent.h)
 
@@ -845,6 +847,8 @@ SET(LAUNCHER_SOURCES
     ui/SanctuaryHome.h
     ui/SanctuaryWorkspace.cpp
     ui/SanctuaryWorkspace.h
+    ui/SanctuaryWardrobePage.cpp
+    ui/SanctuaryWardrobePage.h
     ui/SanctuaryWordmark.cpp
     ui/SanctuaryWordmark.h
     ui/SanctuaryMicrosoftDialog.cpp

@@ -638,6 +638,11 @@ private slots:
         home.setMicrosoftSignInState(SanctuaryHome::MicrosoftSignIn::Distribution, true, "testplayer"); // Minecraft names are case insensitive.
         QVERIFY(home.canLaunchGame());
         QVERIFY(action(home,"play")->isEnabled());
+        home.setGameBusy(false, true);
+        blocked();
+        QCOMPARE(action(home,"play")->text(), QString("Envoi du skin…"));
+        home.setGameBusy(false);
+        QVERIFY(home.canLaunchGame());
         home.setGameBusy(true);
         blocked();
         QVERIFY(!action(home,"install")->isEnabled());
