@@ -490,6 +490,7 @@ void SanctuaryWardrobePage::rebuildCollection()
         }
         auto* favorite = new QToolButton(tile);
         favorite->setObjectName("favorite-" + QString::number(index));
+        favorite->setFocusPolicy(Qt::StrongFocus);
         favorite->setCheckable(true);
         favorite->setChecked(entry.favorite);
         favorite->setEnabled(!m_wardrobe->busy());
