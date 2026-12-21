@@ -8,7 +8,7 @@ Le bouton **Porter ce skin** valide ensuite le choix. Le même bouton sert à
 remettre un skin depuis **Favoris** ou **Historique**. Sélectionner une
 vignette, faire tourner le personnage ou toucher une étoile reste une action locale.
 
-## Aperçu 3D en développement
+## Aperçu 3D depuis la version 0.20.0
 
 Faites glisser le personnage horizontalement pour le tourner à 360° ou
 verticalement pour incliner la vue. Un double-clic remet la vue de départ.

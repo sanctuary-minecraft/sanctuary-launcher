@@ -2,8 +2,8 @@
 
 Fork natif de **Prism Launcher 11.1.1**, avec une fenêtre Sanctuary blanche,
 les outils du jeu intégrés et une seule installation officielle Sanctuary Beta.
-La [version 0.19.0 sur GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher/releases/tag/v0.19.0)
-est disponible pour Windows x64, macOS Apple Silicon et Linux x64.
+La [version 0.20.0 sur GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher/releases/tag/v0.20.0)
+propose la garde-robe 3D pour Windows x64, macOS Apple Silicon et Linux x64.
 Le [canal stable de Sanctuary Update](https://sanctuary-minecraft.net/launcher-updates/stable/summary.json)
 indique la version proposée aux installations existantes.
 
@@ -22,7 +22,7 @@ skin s’applique à ce profil sur tous les serveurs.
 - L’étoile ajoute ou retire un favori. **Historique** classe les skins déjà
   portés par dernière utilisation. Un clic sur une tenue affiche son aperçu.
 
-Dans la version de développement, faites glisser le personnage pour le
+Dans l’aperçu 3D, faites glisser le personnage pour le
 tourner à 360° et double-cliquez pour le recentrer. Les boutons **Bras larges**,
 **Bras fins** et **Cape** modifient seulement l’aperçu.
 
