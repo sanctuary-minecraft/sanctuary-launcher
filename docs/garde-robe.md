@@ -90,8 +90,9 @@ la transparence, la largeur des bras, les deux couches, la profondeur de la
 cape et le changement de compte pendant le chargement de la texture.
 
 Les captures à 1 000 × 680 montrent un profil fictif. La cape Java et les
-réponses réseau sont simulées. Aucun essai en jeu, sur compte réel, sous
-Windows ou Linux pour cette évolution.
+réponses réseau sont simulées. Les [tests de la version 0.20.0](https://github.com/sanctuary-minecraft/sanctuary-launcher/actions/runs/50817825601)
+ont ensuite réussi sur macOS Apple Silicon, Windows x64 et Linux x64.
+Aucun essai en jeu ni changement de skin sur un compte réel.
 
 ### Contrôles du 20 décembre 2026 sur la 0.19.0
 

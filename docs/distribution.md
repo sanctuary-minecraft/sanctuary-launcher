@@ -316,4 +316,23 @@ sur Windows ou Linux ni de changement de skin sur un compte réel.
 
 Au contrôle du 20 décembre, le site en français et en anglais, les trois
 flux de mise à jour et l’application macOS installée indiquaient encore
-la 0.18.0. La mise en ligne du canal 0.19.0 reste à confirmer.
+la 0.18.0.
+
+## Version 0.20.0 du 21 décembre 2026
+
+La [release GitHub](https://github.com/sanctuary-minecraft/sanctuary-launcher/releases/tag/v0.20.0)
+livre l’[aperçu 3D de la garde-robe](garde-robe.md). Le tag `v0.20.0`
+pointe sur `521134cf336054ec0cfe04e95f2f73ac46443192`.
+
+Les [26 suites CTest](https://github.com/sanctuary-minecraft/sanctuary-launcher/actions/runs/50817825601)
+ont réussi sur Windows x64, Linux x64 et macOS Apple Silicon. Les 2 019
+fichiers de l’archive source correspondent au tag et au sous-module épinglé.
+Les quatre archives, les sept signatures Ed25519 et les onze fichiers de
+distribution ont été contrôlés. Le ZIP macOS passe la vérification de
+signature du bundle et démarre sur un profil temporaire.
+
+Cette publication porte uniquement sur GitHub. Le numéro a été contrôlé
+à partir des tags après vérification de la release GitHub 0.19.0. Le site
+et les trois flux stables proposaient toujours la 0.18.0 le 21 décembre.
+Les fichiers signés de la 0.20.0 sont prêts pour une publication ultérieure
+du canal automatique.
