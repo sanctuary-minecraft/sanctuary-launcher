@@ -9,15 +9,14 @@
 #include <QInputDialog>
 #include <QLabel>
 #include <QPainter>
-#include <QPainterPath>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QToolButton>
 #include <QVBoxLayout>
-#include <cmath>
 
 #include "SanctuaryAppearance.h"
+#include "WardrobeScene.h"
 #include "minecraft/skins/SkinWardrobe.h"
 
 namespace {
@@ -37,51 +36,6 @@ QPushButton* button(const QString& id)
     return result;
 }
 
-// Orthographic projection of both layers of the Java skin. The same painter
-// is used for the scene and thumbnails, without a graphics context.
-void drawPlayer(QPainter& painter, const QRectF& rect, const SkinWardrobe::Entry& skin, bool back)
-{
-    painter.save();
-    const qreal scale = qMin(rect.width() / 20, rect.height() / 37);
-    painter.translate(rect.center().x(), rect.center().y() - 16 * scale);
-    painter.scale(scale, scale);
-    const int arm = skin.slim ? 3 : 4;
-    auto box = [&](int x, int y, int w, int h, int d, QPoint uv, QPoint overlay) {
-        const qreal z = d * .5;
-        auto plane = [&](qreal ax, qreal ay, qreal bx, qreal by, qreal depth, QRect face, QColor shade, bool rotate = false) {
-            painter.save();
-            painter.setTransform(QTransform(ax, ay, bx, by, x + depth * .46, y - x * .13 + depth * .28), true);
-            const QRectF area(QPointF(0, 0), face.size());
-            if (rotate) {
-                painter.translate(area.width(), area.height());
-                painter.scale(-1, -1);
-            }
-            painter.drawImage(area, skin.texture, face.translated(uv));
-            painter.drawImage(area, skin.texture, face.translated(overlay));
-            if (shade.alpha()) painter.fillRect(area, shade);
-            painter.restore();
-        };
-        plane(.46, .28, 0, 1, -z, {back ? d + w : 0, d, d, h}, QColor(12, 21, 43, 62));
-        plane(1, -.13, .46, .28, -z, {d, 0, w, d}, QColor(255, 255, 235, 26), back);
-        plane(1, -.13, 0, 1, z, {back ? d * 2 + w : d, d, w, h}, Qt::transparent);
-    };
-    for (bool left : {true, false}) {
-        const bool originalLeft = left != back;
-        box(left ? 0 : -4, 20, 4, 12, 4, originalLeft ? QPoint(16, 48) : QPoint(0, 16),
-            originalLeft ? QPoint(0, 48) : QPoint(0, 32));
-    }
-    const auto armBox = [&](bool left) {
-        const bool originalLeft = left != back;
-        box(left ? 4 : -4 - arm, 8, arm, 12, 4, originalLeft ? QPoint(32, 48) : QPoint(40, 16),
-            originalLeft ? QPoint(48, 48) : QPoint(40, 32));
-    };
-    armBox(true);
-    box(-4, 8, 8, 12, 4, {16, 16}, {16, 32});
-    armBox(false);
-    box(-4, 0, 8, 8, 8, {0, 0}, {32, 0});
-    painter.restore();
-}
-
 QPixmap portrait(const SkinWardrobe::Entry& entry)
 {
     QImage face = entry.texture.copy(8, 8, 8, 8);
@@ -94,84 +48,26 @@ QPixmap portrait(const SkinWardrobe::Entry& entry)
 QPixmap thumbnail(const SkinWardrobe::Entry& entry, qreal ratio)
 {
     const QSize size(76, 118);
-    QPixmap result(size * ratio);
+    auto result = QPixmap::fromImage(WardrobeScene::renderModel(size * ratio, entry.texture, entry.slim));
     result.setDevicePixelRatio(ratio);
-    result.fill(Qt::transparent);
-    QPainter painter(&result);
-    drawPlayer(painter, QRectF(QPointF(), size), entry, false);
     return result;
 }
-}
 
-class WardrobeScene final : public QWidget {
-public:
-    void display(const SkinWardrobe::Entry& skin, bool back, const QString& tag)
-    {
-        m_skin = skin;
-        m_back = back;
-        m_tag = tag;
-        setAccessibleName(tag + " · " + skin.name);
-        update();
-    }
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter p(this);
-        QPainterPath clip;
-        clip.addRoundedRect(rect(), 8, 8);
-        p.setClipPath(clip);
-        const bool dark = SanctuaryAppearance::isDark();
-        QLinearGradient sky(0, 0, 0, height() * .73);
-        sky.setColorAt(0, dark ? QColor("#223858") : QColor("#9cd8f7"));
-        sky.setColorAt(1, dark ? QColor("#aa8076") : QColor("#ffefc2"));
-        p.fillRect(rect(), sky);
-        p.save();
-        p.scale(width() / 100., height() / 100.);
-        p.fillRect(77, 14, 10, 10, QColor("#fffad3"));
-        for (auto cloud : {QPoint(-5, 23), QPoint(62, 29), QPoint(84, 32), QPoint(17, 18)}) {
-            p.fillRect(cloud.x(), cloud.y(), 22, 3, QColor(255, 255, 255, 140));
-            p.fillRect(cloud.x() + 5, cloud.y() - 2, 11, 2, QColor(255, 255, 255, 140));
-        }
-        const QColor hills[] = {QColor("#85bcc9"), QColor("#6aa6a1"), QColor("#488576")};
-        for (int layer = 0; layer < 3; ++layer) {
-            for (int x = 0; x < 100; x += 3) {
-                int y = 43 + layer * 13 + qRound(6 * std::cos(x * .113 + layer * 2) + 7 * std::sin(x * .066 - 1) + 2 * std::cos(x * .41));
-                p.fillRect(x, y, 3, 100 - y, hills[layer]);
-            }
-        }
-        for (int x : {6, 17, 25, 81, 92, 100}) {
-            const int s = x % 2 ? 1 : 2;
-            p.fillRect(x - 1, 80 - 12 * s, 2, 15 * s, QColor("#395b52"));
-            for (int j = 0; j < 4; ++j) {
-                const int w = 1 + j * s;
-                p.fillRect(x - w, 80 - 16 * s + j * 4 * s, w * 2 + 1, 5 * s, QColor(j % 2 ? "#307365" : "#397f69"));
-            }
-        }
-        p.fillRect(0, 82, 100, 18, QColor("#8ebc66"));
-        for (int i = 0; i < 115; ++i)
-            p.fillRect(i * 37 % 99, 82 + (i * 13 + i * i) % 18, 2 + i % 3, 1, QColor(i % 2 ? "#a1ca73" : "#7cad56"));
-        for (int x : {7, 18, 91, 82, 13}) {
-            const int y = 87 + x % 9;
-            p.fillRect(x, y, 1, 3, QColor("#467944"));
-            p.fillRect(x - 1, y - 1, 3, 2, QColor(x % 3 ? "#fff5b4" : "#ffb294"));
-        }
-        if (dark) p.fillRect(0, 0, 100, 100, QColor(17, 31, 66, 85));
-        p.fillRect(26, 91, 48, 3, QColor(51, 87, 68, 85));
-        p.restore();
-        if (m_skin.texture.isNull()) return;
-        drawPlayer(p, QRectF(0, height() * .04, width(), height() * .93), m_skin, m_back);
-        const QRect badge(9, 9, p.fontMetrics().horizontalAdvance(m_tag) + 16, 24);
-        p.setPen(Qt::NoPen);
-        p.setBrush(palette().color(QPalette::Window));
-        p.drawRoundedRect(badge, 4, 4);
-        p.setPen(palette().color(QPalette::WindowText));
-        p.drawText(badge, Qt::AlignCenter, m_tag);
-    }
-private:
-    SkinWardrobe::Entry m_skin;
-    QString m_tag;
-    bool m_back = false;
-};
+// A plain fabric swatch for trying the shape on profiles without a cape.
+QImage sampleCape()
+{
+    QImage cape(64, 32, QImage::Format_ARGB32);
+    cape.fill(Qt::transparent);
+    QPainter painter(&cape);
+    painter.fillRect(0, 0, 22, 17, QColor("#183847"));
+    painter.fillRect(1, 1, 10, 16, QColor("#23756e"));
+    for (int x : {1, 4, 8, 10}) painter.fillRect(x, 1, 1, 16, QColor("#1b605e"));
+    painter.fillRect(1, 15, 10, 1, QColor("#eaca7b"));
+    painter.fillRect(2, 1, 8, 1, QColor("#eaca7b"));
+    painter.end();
+    return cape;
+}
+}
 
 SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* parent)
     : QWidget(parent), m_wardrobe(wardrobe)
@@ -214,11 +110,27 @@ SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* pa
     columns->setContentsMargins(0, 0, 0, 0);
     columns->setSpacing(20);
     auto* preview = new QVBoxLayout;
-    preview->setSpacing(12);
+    preview->setSpacing(9);
+    m_rotateHint = label("wardrobeRotateHint");
+    m_rotateHint->setAlignment(Qt::AlignCenter);
+    preview->addWidget(m_rotateHint);
     m_scene = new WardrobeScene;
-    m_scene->setObjectName("wardrobeScene");
-    m_scene->setMinimumSize(218, 228);
     preview->addWidget(m_scene, 1);
+    auto* options = new QHBoxLayout;
+    options->setSpacing(0);
+    auto* arms = new QButtonGroup(this);
+    m_wide = button("wardrobePreviewWide");
+    m_slim = button("wardrobePreviewSlim");
+    m_cape = button("wardrobePreviewCape");
+    for (auto* control : {m_wide, m_slim, m_cape}) {
+        control->setCheckable(true);
+        control->setProperty("previewControl", true);
+        if (control == m_cape) options->addSpacing(8);
+        else arms->addButton(control);
+        options->addWidget(control, control == m_cape ? 3 : 4);
+        connect(control, &QPushButton::clicked, this, &SanctuaryWardrobePage::showPreview);
+    }
+    preview->addLayout(options);
     auto* caption = new QHBoxLayout;
     auto* labels = new QVBoxLayout;
     labels->setSpacing(2);
@@ -231,8 +143,6 @@ SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* pa
     m_rename = button("wardrobeRename");
     m_rename->setText(QString::fromUtf8("✎"));
     caption->addWidget(m_rename);
-    m_flip = button("wardrobeFlip");
-    caption->addWidget(m_flip);
     preview->addLayout(caption);
     m_wear = button("wardrobeWear");
     m_wear->setMinimumHeight(40);
@@ -269,7 +179,9 @@ SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* pa
     connect(m_login, &QPushButton::clicked, this, &SanctuaryWardrobePage::connectRequested);
     connect(m_import, &QPushButton::clicked, this, [this] { chooseFile(false); });
     connect(m_upload, &QPushButton::clicked, this, [this] { chooseFile(true); });
-    connect(m_flip, &QPushButton::clicked, this, [this] { m_back = !m_back; showPreview(); });
+    connect(wardrobe, &SkinWardrobe::capeChanged, this, [this] {
+        if (isOpened || isVisible()) showPreview();
+    });
     connect(m_wear, &QPushButton::clicked, this, [this] { m_wardrobe->wear(m_selection); });
     connect(m_rename, &QPushButton::clicked, this, [this] {
         if (m_selection < 0) return;
@@ -283,7 +195,8 @@ SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* pa
         ++m_profileGeneration;
         m_tab = 0;
         m_selection = -1;
-        m_back = false;
+        m_scene->resetView();
+        m_cape->setChecked(m_wardrobe->hasCape());
         m_arms->setCurrentIndex(0);
     });
     connect(wardrobe, &SkinWardrobe::changed, this, [this] {
@@ -291,6 +204,7 @@ SanctuaryWardrobePage::SanctuaryWardrobePage(SkinWardrobe* wardrobe, QWidget* pa
         // profile immediately even when another page is open.
         if (isOpened || isVisible() || !m_wardrobe->available()) refresh();
     });
+    m_cape->setChecked(m_wardrobe->hasCape());
     new SanctuaryAppearance::PaletteWatcher(this, [this] { applyAppearance(); });
     refresh();
 }
@@ -322,8 +236,7 @@ void SanctuaryWardrobePage::chooseFile(bool wearNow)
     const auto index = m_wardrobe->importFile(file, static_cast<SkinWardrobe::Arms>(m_arms->currentIndex()), wearNow);
     if (index < 0) return;
     m_tab = 0;
-    m_selection = index;
-    m_back = false;
+    selectSkin(index);
     refresh();
     if (auto* tile = m_scroll->findChild<QPushButton*>("skin-" + QString::number(index)))
         m_scroll->ensureWidgetVisible(tile);
@@ -370,7 +283,7 @@ void SanctuaryWardrobePage::refresh()
     const bool ready = m_wardrobe->available();
     const auto current = m_wardrobe->current();
     const auto& entries = m_wardrobe->entries();
-    if (m_selection < 0 || m_selection >= entries.size()) m_selection = current;
+    if (m_selection < 0 || m_selection >= entries.size()) selectSkin(current);
     m_head->setVisible(current >= 0);
     if (current >= 0) m_head->setPixmap(portrait(entries[current]));
     else m_head->clear();
@@ -381,10 +294,10 @@ void SanctuaryWardrobePage::refresh()
     m_login->setText(text("Connexion Microsoft", "Sign in with Microsoft"));
     m_login->setVisible(m_wardrobe->player().isEmpty());
     m_arms->setItemText(0, text("Modèle auto", "Auto model"));
-    m_arms->setItemText(1, text("Bras classiques", "Classic arms"));
+    m_arms->setItemText(1, text("Bras larges", "Classic arms"));
     m_arms->setItemText(2, text("Bras fins", "Slim arms"));
     m_arms->setAccessibleName(text("Modèle à l’import", "Import model"));
-    m_arms->setToolTip(text("Modèle du prochain PNG. Les anciens skins 64 × 32 gardent les bras classiques.",
+    m_arms->setToolTip(text("Modèle du prochain PNG. Les anciens skins 64 × 32 gardent les bras larges.",
                           "Model for the next PNG. Legacy 64 × 32 skins keep classic arms."));
     m_import->setText(text("Importer…", "Import…"));
     m_import->setToolTip(text("Ajouter un PNG à la collection sans le porter.", "Add a PNG to your collection without wearing it."));
@@ -402,10 +315,26 @@ void SanctuaryWardrobePage::refresh()
     m_tabs[2]->setText(text("Historique", "History"));
     for (int i = 0; i < m_tabs.size(); ++i) m_tabs[i]->setChecked(i == m_tab);
     m_body->setVisible(ready);
+    m_rotateHint->setText(text("360°  ·  Glisser pour tourner", "360°  ·  Drag to rotate"));
+    m_scene->setToolTip(text("Faites glisser ou utilisez les flèches. Double-cliquez pour recentrer.",
+                             "Drag or use the arrow keys. Double-click to reset the view."));
+    m_scene->setAccessibleDescription(m_scene->toolTip());
+    m_wide->setText(text("Bras larges", "Classic"));
+    m_slim->setText(text("Bras fins", "Slim"));
+    m_cape->setText(QStringLiteral("Cape"));
+    m_wide->setToolTip(text("Aperçu uniquement · 4 pixels", "Preview only · 4 pixels"));
+    m_slim->setToolTip(text("Aperçu uniquement · 3 pixels", "Preview only · 3 pixels"));
     m_status->setText(statusText());
     m_status->setVisible(!m_status->text().isEmpty());
     showPreview();
     rebuildCollection();
+}
+
+void SanctuaryWardrobePage::selectSkin(int index)
+{
+    m_selection = index;
+    const bool slim = index >= 0 && m_wardrobe->entries()[index].slim;
+    (slim ? m_slim : m_wide)->setChecked(true);
 }
 
 void SanctuaryWardrobePage::showPreview()
@@ -413,16 +342,34 @@ void SanctuaryWardrobePage::showPreview()
     const bool selected = m_selection >= 0;
     const bool worn = selected && m_selection == m_wardrobe->current();
     const auto skin = selected ? m_wardrobe->entries()[m_selection] : SkinWardrobe::Entry();
-    m_scene->display(skin, m_back, worn ? text("Porté", "Wearing") : text("Aperçu", "Preview"));
+    const bool withCape = selected && m_cape->isChecked();
+    QImage cape;
+    if (withCape && (isOpened || isVisible())) cape = m_wardrobe->previewCape();
+    QString capeLabel = text("Sans cape", "No cape");
+    if (withCape) {
+        if (!cape.isNull()) capeLabel = text("Cape Java", "Java cape");
+        else if (m_wardrobe->loadingCape()) capeLabel = text("Chargement…", "Loading…");
+        else {
+            static const auto sample = sampleCape();
+            cape = sample;
+            capeLabel = text("Cape d’essai", "Sample cape");
+        }
+    }
+    m_cape->setToolTip(text("Afficher ou masquer la cape dans l’aperçu. Une cape d’essai remplace une cape Java indisponible.",
+                            "Show or hide the cape in the preview. A sample is used when the Java cape is unavailable."));
+    m_scene->display(skin.texture, m_slim->isChecked(), cape);
+    m_scene->setAccessibleName(text("Aperçu 3D de %1", "3D preview of %1").arg(skin.name));
     m_name->setText(skin.name);
     m_name->setToolTip(skin.name.toHtmlEscaped());
-    m_model->setText(!selected ? QString() : skin.slim ? text("Bras fins", "Slim arms") : text("Bras classiques", "Classic arms"));
-    m_flip->setText(m_back ? text("Face", "Front") : text("Dos", "Back"));
-    m_flip->setEnabled(selected);
+    m_model->setText(selected ? capeLabel : QString());
+    for (auto* control : {m_wide, m_slim, m_cape}) control->setEnabled(selected);
     m_rename->setToolTip(text("Renommer le skin", "Rename skin"));
     m_rename->setAccessibleName(m_rename->toolTip());
     m_rename->setEnabled(selected && !m_wardrobe->busy());
-    m_wear->setText(worn ? text("✓ Skin porté", "✓ Currently wearing") : text("Porter ce skin", "Wear this skin"));
+    auto action = worn ? text("✓ Skin porté", "✓ Currently wearing") : text("Porter ce skin", "Wear this skin");
+    if (selected && skin.slim != m_slim->isChecked())
+        action += skin.slim ? text(" · bras fins", " · slim") : text(" · bras larges", " · classic");
+    m_wear->setText(action);
     m_wear->setEnabled(selected && !worn && m_wardrobe->canWear());
 }
 
@@ -501,8 +448,7 @@ void SanctuaryWardrobePage::rebuildCollection()
         parts->addWidget(favorite, 0, history ? 3 : 2, history ? 2 : 1, 1, history ? Qt::AlignCenter : Qt::AlignTop | Qt::AlignRight);
         grid->addWidget(tile, position / columns, position % columns);
         connect(tile, &QPushButton::clicked, this, [this, index] {
-            m_selection = index;
-            m_back = false;
+            selectSkin(index);
             showPreview();
         });
         connect(favorite, &QToolButton::clicked, this, [this, index](bool value) { m_wardrobe->setFavorite(index, value); });
@@ -542,6 +488,18 @@ void SanctuaryWardrobePage::applyAppearance()
         #sanctuaryWardrobe #wardrobeEmpty { font-size: 12px; color: @muted; }
         #sanctuaryWardrobe #wardrobeStatus { color: @text; background: @panel; border-radius: 6px; padding: 9px; }
         #sanctuaryWardrobe QPushButton { padding: 7px 10px; border-radius: 6px; }
+        #sanctuaryWardrobe #wardrobeScene { background: transparent; border: 0; }
+        #sanctuaryWardrobe #wardrobeScene:focus { border: 1px dotted @controlBorder; border-radius: 6px; }
+        #sanctuaryWardrobe #wardrobeRotateHint { font-size: 12px; color: @muted; padding: 8px 0; }
+        #sanctuaryWardrobe QPushButton[previewControl] {
+            color: @muted; border: 1px solid @border; background: @surface; padding: 6px 3px; font-size: 12px;
+        }
+        #sanctuaryWardrobe QPushButton[previewControl]:hover { background: @hover; }
+        #sanctuaryWardrobe QPushButton[previewControl]:checked {
+            color: @link; background: @selected; border-color: @link; font-weight: 600;
+        }
+        #sanctuaryWardrobe #wardrobePreviewWide { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+        #sanctuaryWardrobe #wardrobePreviewSlim { border-top-left-radius: 0; border-bottom-left-radius: 0; }
         #sanctuaryWardrobe QPushButton[wardrobeTab] {
             background: transparent; color: @muted; padding: 8px 3px; border: none; border-radius: 0; border-bottom: 2px solid transparent;
         }

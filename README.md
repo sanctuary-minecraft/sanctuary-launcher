@@ -17,12 +17,16 @@ skin s’applique à ce profil sur tous les serveurs.
 
 - **Choisir et porter un PNG…** ouvre le sélecteur de fichiers. Dès que vous
   validez le fichier, le launcher le conserve et l’envoie à Minecraft.
-- **Importer…** ajoute un skin à la collection pour l’essayer. Vérifiez
-  son apparence de face et de dos, puis cliquez sur **Porter ce skin**.
+- **Importer…** ajoute un skin à la collection pour l’essayer. Cliquez sur
+  **Porter ce skin** pour l’appliquer au profil Java.
 - L’étoile ajoute ou retire un favori. **Historique** classe les skins déjà
   portés par dernière utilisation. Un clic sur une tenue affiche son aperçu.
 
-Le modèle est déduit des pixels du PNG. Vous pouvez choisir les bras classiques
+Dans la version de développement, faites glisser le personnage pour le
+tourner à 360° et double-cliquez pour le recentrer. Les boutons **Bras larges**,
+**Bras fins** et **Cape** modifient seulement l’aperçu.
+
+Le modèle est déduit des pixels du PNG. Vous pouvez choisir les bras larges
 ou fins avant l’import. Les PNG de 64 × 32 pixels utilisent les bras classiques.
 Les PNG de 64 × 64 pixels acceptent les deux modèles. Taille maximale de 512 Ko.
 La collection reste sur ce poste, séparée par profil, hors du dossier du jeu.

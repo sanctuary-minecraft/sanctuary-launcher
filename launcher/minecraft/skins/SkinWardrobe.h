@@ -41,7 +41,11 @@ public:
     void setFavorite(int index, bool favorite);
     void rename(int index, const QString& name);
     void wear(int index);
+    bool hasCape() const { return !m_capeId.isEmpty(); }
+    bool loadingCape() const { return !m_capeReply.isNull(); }
+    QImage previewCape();
 signals:
+    void capeChanged();
     void profileChanged();
     void changed();
     void busyChanged();
@@ -50,6 +54,7 @@ private:
     bool load();
     bool save() const;
     void observe();
+    bool observeCape(bool profileChanged);
     void markWorn(int index);
     void send(int index, bool checkProfile);
     void finish(Status status);
@@ -59,6 +64,11 @@ private:
     QNetworkAccessManager* m_network;
     MinecraftAccountPtr m_account;
     QPointer<QNetworkReply> m_reply;
+    QPointer<QNetworkReply> m_capeReply;
+    QString m_capeId;
+    Cape m_cape;
+    QImage m_capeImage;
+    bool m_capeRequested = false;
     QString m_path;
     QByteArray m_lastData;
     QString m_lastVariant;

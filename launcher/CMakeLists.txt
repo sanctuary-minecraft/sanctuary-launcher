@@ -849,6 +849,8 @@ SET(LAUNCHER_SOURCES
     ui/SanctuaryWorkspace.h
     ui/SanctuaryWardrobePage.cpp
     ui/SanctuaryWardrobePage.h
+    ui/WardrobeScene.cpp
+    ui/WardrobeScene.h
     ui/SanctuaryWordmark.cpp
     ui/SanctuaryWordmark.h
     ui/SanctuaryMicrosoftDialog.cpp

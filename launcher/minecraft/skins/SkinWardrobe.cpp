@@ -9,6 +9,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QUuid>
 #include <algorithm>
@@ -19,6 +20,18 @@
 namespace {
 constexpr int MaxPng = 512 * 1024;
 constexpr int MaxCollection = 16 * 1024 * 1024;
+
+QImage decodeCape(const QByteArray& bytes)
+{
+    if (bytes.isEmpty() || bytes.size() > MaxPng) return {};
+    QBuffer source;
+    source.setData(bytes);
+    source.open(QIODevice::ReadOnly);
+    QImageReader reader(&source, "png");
+    reader.setAutoDetectImageFormat(false);
+    if (reader.size() != QSize(64, 32)) return {};
+    return reader.read().convertToFormat(QImage::Format_ARGB32);
+}
 
 bool slimArms(const QImage& image)
 {
@@ -165,11 +178,68 @@ void SkinWardrobe::observe()
     statusChanged(save() ? Status::Ready : Status::WriteError);
 }
 
+bool SkinWardrobe::observeCape(bool profileChanged)
+{
+    Cape cape;
+    QString id;
+    if (available()) {
+        const auto& profile = m_account->accountData()->minecraftProfile;
+        if (!profile.currentCape.isEmpty() && profile.capes.contains(profile.currentCape)) {
+            id = profile.currentCape;
+            cape = profile.capes.value(id);
+        }
+    }
+    if (!profileChanged && id == m_capeId && m_cape.url == cape.url && m_cape.data == cape.data) return false;
+    auto pending = m_capeReply;
+    m_capeReply.clear();
+    if (pending) pending->abort();
+    m_capeId = id;
+    m_cape = cape;
+    m_capeImage = {};
+    m_capeRequested = false;
+    return true;
+}
+
+QImage SkinWardrobe::previewCape()
+{
+    if (!hasCape() || m_capeRequested) return m_capeImage;
+    m_capeRequested = true;
+    m_capeImage = decodeCape(m_cape.data);
+    if (!m_capeImage.isNull() || !m_network) return m_capeImage;
+
+    // Load only the public texture of the equipped cape. This is independent
+    // of skin uploads and must never carry account credentials.
+    static const QRegularExpression textureUrl(QStringLiteral(R"(^https://textures\.minecraft\.net/texture/[a-fA-F0-9]{1,64}\z)"));
+    if (!textureUrl.match(m_cape.url).hasMatch()) return {};
+    QNetworkRequest request{QUrl(m_cape.url)};
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::AuthenticationReuseAttribute, QNetworkRequest::Manual);
+    request.setTransferTimeout(10000);
+    auto* reply = m_network->get(request);
+    m_capeReply = reply;
+    reply->setReadBufferSize(MaxPng + 1);
+    connect(reply, &QNetworkReply::finished, reply, &QObject::deleteLater);
+    connect(reply, &QNetworkReply::readyRead, reply, [reply] { if (reply->bytesAvailable() > MaxPng) reply->abort(); });
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        if (m_capeReply != reply) return;
+        m_capeReply.clear();
+        if (reply->error() == QNetworkReply::NoError && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 200)
+            m_capeImage = decodeCape(reply->read(MaxPng + 1));
+        emit capeChanged();
+    });
+    return {};
+}
+
 void SkinWardrobe::setAccount(const MinecraftAccountPtr& account)
 {
     const auto path = account ? profilePath(m_directory, account->profileId()) : QString();
     if (account == m_account && path == m_path) {
-        if (available() && !busy() && !account->isActive()) observe();
+        if (available() && !busy() && !account->isActive()) {
+            observe();
+            if (observeCape(false)) emit capeChanged();
+        }
         return;
     }
     auto pending = m_reply;
@@ -182,6 +252,7 @@ void SkinWardrobe::setAccount(const MinecraftAccountPtr& account)
     m_lastVariant.clear();
     m_current = -1;
     m_loaded = account && load();
+    observeCape(true);
     emit profileChanged();
     if (available()) observe();
     else statusChanged(account ? Status::ReadError : Status::Ready);

@@ -28,17 +28,19 @@ private:
     void chooseFile(bool wearNow);
     void refresh();
     void showPreview();
+    void selectSkin(int index);
     void rebuildCollection();
     void applyAppearance();
 
     SkinWardrobe* m_wardrobe;
     bool m_french = true;
-    bool m_back = false;
     int m_tab = 0;
     int m_selection = -1;
     int m_profileGeneration = 0;
     QLabel *m_head, *m_profile, *m_scope, *m_name, *m_model, *m_status;
-    QPushButton *m_login, *m_import, *m_upload, *m_flip, *m_rename, *m_wear;
+    QLabel* m_rotateHint;
+    QPushButton *m_login, *m_import, *m_upload, *m_rename, *m_wear;
+    QPushButton *m_wide, *m_slim, *m_cape;
     QList<QPushButton*> m_tabs;
     QComboBox* m_arms;
     QWidget* m_body;

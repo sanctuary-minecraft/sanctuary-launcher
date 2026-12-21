@@ -16,6 +16,7 @@
 #include "minecraft/skins/SkinWardrobe.h"
 #include "ui/SanctuaryWardrobePage.h"
 #include "ui/SanctuaryWorkspace.h"
+#include "ui/WardrobeScene.h"
 
 namespace {
 using Arms = SkinWardrobe::Arms;
@@ -47,6 +48,24 @@ QByteArray sample(QColor color, int height = 64, bool slim = false)
     out.open(QIODevice::WriteOnly);
     image.save(&out, "PNG");
     return png;
+}
+
+QByteArray capePng()
+{
+    QImage cape(64, 32, QImage::Format_ARGB32);
+    cape.fill(Qt::transparent);
+    QPainter painter(&cape);
+    painter.fillRect(0, 0, 22, 17, QColor("#37245c"));
+    painter.fillRect(1, 1, 10, 16, QColor("#6442a5"));
+    painter.fillRect(1, 15, 10, 1, QColor("#eaca7b"));
+    painter.fillRect(5, 4, 2, 8, QColor("#eaca7b"));
+    painter.fillRect(3, 7, 6, 2, QColor("#eaca7b"));
+    painter.end();
+    QByteArray bytes;
+    QBuffer buffer(&bytes);
+    buffer.open(QIODevice::WriteOnly);
+    cape.save(&buffer, "PNG");
+    return bytes;
 }
 
 QString writeFile(const QTemporaryDir& dir, const QString& name, const QByteArray& data)
@@ -319,6 +338,110 @@ private slots:
         QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, false);
     }
 
+    void rendersAllSidesLayersArmsAndCapeWithDepth()
+    {
+        QImage skin(64, 64, QImage::Format_ARGB32);
+        skin.fill(Qt::transparent);
+        QPainter p(&skin);
+        p.fillRect(0, 8, 8, 8, Qt::blue);
+        p.fillRect(8, 8, 8, 8, Qt::red);
+        p.fillRect(16, 8, 8, 8, Qt::yellow);
+        p.fillRect(24, 8, 8, 8, Qt::green);
+        p.fillRect(41, 9, 1, 1, Qt::magenta);
+        p.fillRect(0, 16, 64, 16, Qt::cyan);
+        p.fillRect(16, 48, 32, 16, Qt::cyan);
+        p.end();
+        const auto cape = QImage::fromData(capePng());
+        auto view = [&](float angle, bool slim = false, bool withCape = false) {
+            return WardrobeScene::renderModel({200, 350}, skin, slim, withCape ? cape : QImage(), angle, 0);
+        };
+        const auto front = view(0);
+        QCOMPARE(front.pixelColor(0, 0), QColor(Qt::transparent));
+        QCOMPARE(front.pixelColor(100, 55), QColor(Qt::red));
+        QCOMPARE(front.pixelColor(72, 26), QColor(Qt::magenta));
+        QCOMPARE(view(90).pixelColor(100, 55), QColor(Qt::blue));
+        QCOMPARE(view(180).pixelColor(100, 55), QColor(Qt::green));
+        QCOMPARE(view(270).pixelColor(100, 55), QColor(Qt::yellow));
+        QCOMPARE(front, view(360));
+        QVERIFY(front.pixelColor(177, 155).alpha() == 255);
+        QVERIFY(view(0, true).pixelColor(177, 155).alpha() == 0);
+        QCOMPARE(view(0, false, true).pixel(100, 175), front.pixel(100, 175));
+        QVERIFY(view(180, false, true).pixel(100, 175) != view(180).pixel(100, 175));
+        QCOMPARE(view(180).pixelColor(100, 175), QColor(Qt::cyan));
+    }
+
+    void previewCapeIsReadOnlyAndBoundToTheProfile()
+    {
+        QTemporaryDir dir;
+        Network network;
+        SkinWardrobe wardrobe(QDir(dir.path()), &network);
+        const auto first = player();
+        auto& profile = first->accountData()->minecraftProfile;
+        auto& cape = profile.capes[profile.currentCape];
+        cape.url = "https://textures.minecraft.net/texture/" + QString(64, 'a');
+        cape.data = capePng();
+        wardrobe.setAccount(first);
+        QVERIFY(wardrobe.hasCape());
+        QCOMPARE(wardrobe.previewCape().size(), QSize(64, 32));
+        QVERIFY(network.operations.isEmpty());
+        cape.data.clear();
+        wardrobe.setAccount(first);
+        QVERIFY(wardrobe.previewCape().isNull());
+        QVERIFY(wardrobe.loadingCape());
+        QVERIFY(!wardrobe.busy());
+        QVERIFY(wardrobe.previewCape().isNull());
+        QCOMPARE(network.operations.size(), 1);
+        QCOMPARE(network.operations.first(), QNetworkAccessManager::GetOperation);
+        QVERIFY(!network.reply->request().hasRawHeader("Authorization"));
+        network.reply->complete(200, capePng());
+        QCOMPARE(wardrobe.previewCape().size(), QSize(64, 32));
+        cape.url = "https://textures.minecraft.net.example.com/texture/1234";
+        wardrobe.setAccount(first);
+        QVERIFY(wardrobe.previewCape().isNull());
+        QCOMPARE(network.operations.size(), 1);
+        cape.url = "https://textures.minecraft.net/texture/" + QString(64, 'b');
+        wardrobe.setAccount(first);
+        QVERIFY(wardrobe.previewCape().isNull());
+        QVERIFY(wardrobe.loadingCape());
+        wardrobe.setAccount(player(Other));
+        QVERIFY(!wardrobe.loadingCape());
+        QVERIFY(!wardrobe.hasCape());
+        QVERIFY(wardrobe.previewCape().isNull());
+        QCOMPARE(profile.currentCape, QString("untouched"));
+    }
+
+    void showsTheEquippedCapeOnlyForItsOwner()
+    {
+        QTemporaryDir dir;
+        Network network;
+        SkinWardrobe wardrobe(QDir(dir.path()), &network);
+        const auto first = player();
+        auto& profile = first->accountData()->minecraftProfile;
+        profile.capes[profile.currentCape].url = "https://textures.minecraft.net/texture/" + QString(64, 'c');
+        SanctuaryWardrobePage page(&wardrobe);
+        wardrobe.setAccount(first);
+        QVERIFY(network.operations.isEmpty());
+        page.opened();
+        page.show();
+        auto* toggle = page.findChild<QPushButton*>("wardrobePreviewCape");
+        auto* status = page.findChild<QLabel*>("wardrobeModel");
+        QVERIFY(toggle && status);
+        QVERIFY(toggle->isChecked());
+        QCOMPARE(status->text(), QString("Chargement…"));
+        QVERIFY(network.reply);
+        network.reply->complete(200, capePng());
+        QCOMPARE(status->text(), QString("Cape Java"));
+        toggle->click();
+        QCOMPARE(status->text(), QString("Sans cape"));
+        toggle->click();
+        QCOMPARE(status->text(), QString("Cape Java"));
+        wardrobe.setAccount(player(Other));
+        QVERIFY(!toggle->isChecked());
+        QCOMPARE(status->text(), QString("Sans cape"));
+        QCOMPARE(network.operations.size(), 1);
+        QCOMPARE(profile.currentCape, QString("untouched"));
+    }
+
     void nativePagePreviewsFavoritesAndHistoryBeforeWearing()
     {
         QTemporaryDir dir;
@@ -365,8 +488,38 @@ private slots:
         QVERIFY(button("skin-3")->geometry().bottom() > button("skin-0")->geometry().bottom());
         if (qEnvironmentVariableIsSet("SANCTUARY_WARDROBE_CAPTURE"))
             QVERIFY(workspace.grab().save(qEnvironmentVariable("SANCTUARY_WARDROBE_CAPTURE")));
-        QTest::mouseClick(button("wardrobeFlip"), Qt::LeftButton);
-        QCOMPARE(button("wardrobeFlip")->text(), QString("Face"));
+        QVERIFY(!button("wardrobeFlip"));
+        auto* scene = page->findChild<WardrobeScene*>("wardrobeScene");
+        QVERIFY(scene);
+        QVERIFY(button("wardrobePreviewSlim")->isChecked());
+        const auto firstView = scene->grab().toImage();
+        const auto yaw = scene->yaw();
+        QTest::mousePress(scene, Qt::LeftButton, Qt::NoModifier, QPoint(30, 65));
+        QTest::mouseMove(scene, QPoint(120, 115));
+        QTest::mouseRelease(scene, Qt::LeftButton, Qt::NoModifier, QPoint(120, 115));
+        QVERIFY(scene->yaw() != yaw && scene->pitch() > 9);
+        QTest::mouseDClick(scene, Qt::LeftButton);
+        QCOMPARE(scene->yaw(), yaw);
+        QCOMPARE(scene->pitch(), 9.f);
+        QTest::mouseClick(button("wardrobePreviewWide"), Qt::LeftButton);
+        QVERIFY(scene->grab().toImage() != firstView);
+        QVERIFY(wardrobe.entries()[1].slim);
+        QTest::mouseClick(button("wardrobePreviewSlim"), Qt::LeftButton);
+        for (int i = 0; i < 12; ++i) QTest::keyClick(scene, Qt::Key_Right);
+        const auto back = scene->grab().toImage();
+        QVERIFY(back != firstView);
+        QTest::mouseClick(button("wardrobePreviewCape"), Qt::LeftButton);
+        QVERIFY(scene->grab().toImage() != back);
+        QCOMPARE(page->findChild<QLabel*>("wardrobeModel")->text(), QString("Cape d’essai"));
+        if (qEnvironmentVariableIsSet("SANCTUARY_WARDROBE_CAPTURE"))
+            QVERIFY(workspace.grab().save(qEnvironmentVariable("SANCTUARY_WARDROBE_CAPTURE") + ".cape.png"));
+        QTest::mouseClick(button("wardrobePreviewCape"), Qt::LeftButton);
+        QCOMPARE(scene->grab().toImage(), back);
+        for (int i = 0; i < 12; ++i) QTest::keyClick(scene, Qt::Key_Right);
+        QCOMPARE(scene->grab().toImage(), firstView);
+        QCOMPARE(wardrobe.current(), 0);
+        QCOMPARE(wardrobe.history().size(), 1);
+        QCOMPARE(account->accountData()->minecraftProfile.currentCape, QString("untouched"));
         QTest::mouseClick(button("wardrobe-favorites"), Qt::LeftButton);
         QVERIFY(button("skin-1"));
         QVERIFY(!button("skin-2"));
@@ -392,6 +545,7 @@ private slots:
         workspace.setFrench(false);
         QCOMPARE(workspace.currentTitle(), QString("Wardrobe"));
         QCOMPARE(button("wardrobe-history")->text(), QString("History"));
+        QCOMPARE(button("wardrobePreviewSlim")->text(), QString("Slim"));
         wardrobe.setAccount(nullptr);
         QVERIFY(!button("skin-0"));
         QVERIFY(page->findChild<QLabel*>("wardrobeName")->text().isEmpty());
